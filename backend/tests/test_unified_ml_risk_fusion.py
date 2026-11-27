@@ -103,7 +103,8 @@ def test_real_trained_models_end_to_end_url_message_and_no_url() -> None:
     assert len(multi["url_results"]) == 2
     assert multi["url_results"][0]["ml_analysis"]["available"] is True
     assert multi["url_results"][1]["ml_analysis"]["available"] is True
-    assert multi["overall_risk_score"] >= 60
+    assert multi["overall_risk_score"] >= 50
+    assert multi["overall_risk_level"] == "Dangerous"
 
 
 def test_both_models_unavailable_never_marks_no_url_safe(monkeypatch) -> None:

@@ -10,7 +10,7 @@ from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.db.database import get_db
-from app.ml.predictor import MLPredictionResult, predict_message_ml, predict_url_ml
+from app.ml.predictor import MLPredictionResult, get_ml_registry, predict_message_ml, predict_url_ml
 from app.schemas.explanations import (
     GeminiAudioRequest,
     GeminiExplanationRequest,
@@ -64,7 +64,7 @@ from app.services.report_service import (
     export_report_pdf,
     sanitize_input_for_storage,
 )
-from app.services.risk_scorer import score_indicators
+from app.services.risk_scorer import fuse_message_and_url_risk, score_indicators
 from app.services.url_analyzer import analyze_url_full, normalize_and_validate_url
 
 router = APIRouter(prefix="/api", tags=["system"])
@@ -137,6 +137,7 @@ def health_check() -> HealthResponse:
         timestamp=datetime.now(timezone.utc).isoformat(),
         gemini_configured=bool(gemini_info["configured"]),
         gemini_status=str(gemini_info["status"]),
+        ml_status=get_ml_registry().get_ml_health(),
     )
 
 
@@ -274,6 +275,11 @@ def scan_url(
         url_results=[url_item],
         overall_risk_score=assessment.risk_score,
         overall_risk_level=assessment.risk_level,
+        url_risk_score=assessment.risk_score,
+        evidence_summary=(
+            f"URL scan combined rule-based score ({assessment.rule_score}/100) "
+            f"with URL ML ({ml_pred.prediction}, +{assessment.ml_score_contribution})."
+        ),
         status="completed",
         explanation=assessment.inspection_note,
     )
@@ -301,7 +307,15 @@ def scan_message(
         ) from exc
 
     ml_msg_pred = predict_message_ml(payload.message)
-    ml_msg_schema = _to_ml_schema(ml_msg_pred, 0)
+    fused = fuse_message_and_url_risk(
+        url_risk_score=analysis.overall_risk_score,
+        ml_msg_pred=ml_msg_pred,
+        message_text=payload.message,
+        any_inspection_completed=any(
+            item.inspection_status in {"Completed", "Detected"} for item in analysis.url_results
+        ),
+    )
+    ml_msg_schema = _to_ml_schema(ml_msg_pred, fused.ml_score_contribution)
     _, input_redacted = sanitize_input_for_storage("message", payload.message)
     msg_report_payload = build_sanitized_report_payload(
         rule_score=analysis.overall_risk_score or 0,
@@ -317,16 +331,16 @@ def scan_message(
 
     saved_id: int | None = None
     if (
-        analysis.overall_risk_score is not None
-        and analysis.overall_risk_level in SAVABLE_RISK_LEVELS
+        fused.combined_risk_score is not None
+        and fused.risk_level in SAVABLE_RISK_LEVELS
     ):
         try:
             saved = save_scan_history(
                 db,
                 scan_type="message",
                 input_text=payload.message,
-                risk_score=analysis.overall_risk_score,
-                risk_level=analysis.overall_risk_level,
+                risk_score=fused.combined_risk_score,
+                risk_level=fused.risk_level,
                 detected_indicators=analysis.detected_indicators,
                 explanations=analysis.explanations,
                 recommendations=analysis.recommendations,
@@ -341,16 +355,22 @@ def scan_message(
             ) from exc
 
     multi_exp = _build_message_multi_exp(analysis)
+    msg_limitations = list(analysis.limitations)
+    if not ml_msg_pred.available:
+        msg_limitations.append(
+            "Message ML model is currently unavailable; assessment relies on URL/rule checks only."
+        )
+    msg_status = "completed" if fused.combined_risk_score is not None else analysis.status
 
     return ScanResponse(
         success=True,
         scan_id=saved_id,
         scan_type="message",
-        risk_score=analysis.overall_risk_score,
-        risk_level=analysis.overall_risk_level,
+        risk_score=fused.combined_risk_score,
+        risk_level=fused.risk_level,
         rule_score=analysis.overall_risk_score,
-        combined_risk_score=analysis.overall_risk_score,
-        ml_analysis=_to_ml_schema(ml_msg_pred, 0),
+        combined_risk_score=fused.combined_risk_score,
+        ml_analysis=ml_msg_schema,
         inspection_status=analysis.inspection_status,
         inspection_note=analysis.inspection_note,
         blocked_destinations=analysis.blocked_destinations,
@@ -368,14 +388,17 @@ def scan_message(
         explanations=analysis.explanations,
         recommendations=analysis.recommendations,
         multilingual_explanations=multi_exp,
-        limitations=analysis.limitations,
+        limitations=msg_limitations,
         extracted_text=payload.message,
         detected_urls=analysis.detected_urls,
         url_results=analysis.url_results,
-        overall_risk_score=analysis.overall_risk_score,
-        overall_risk_level=analysis.overall_risk_level,
-        status=analysis.status,
-        explanation=analysis.explanation,
+        overall_risk_score=fused.combined_risk_score,
+        overall_risk_level=fused.risk_level,
+        message_risk_score=fused.message_risk_score,
+        url_risk_score=fused.url_risk_score,
+        evidence_summary=fused.fusion_explanation,
+        status=msg_status,
+        explanation=fused.fusion_explanation,
         disclaimer=(
             "URL-first analysis inspects extracted links only. "
             "A low-risk result does not guarantee that a message or link is safe."
@@ -464,7 +487,15 @@ async def scan_message_image(
     )
 
     ml_msg_pred = predict_message_ml(ocr_text_for_scan)
-    ml_img_schema = _to_ml_schema(ml_msg_pred, 0)
+    fused_img = fuse_message_and_url_risk(
+        url_risk_score=analysis.overall_risk_score,
+        ml_msg_pred=ml_msg_pred,
+        message_text=ocr_text_for_scan,
+        any_inspection_completed=any(
+            item.inspection_status in {"Completed", "Detected"} for item in analysis.url_results
+        ),
+    )
+    ml_img_schema = _to_ml_schema(ml_msg_pred, fused_img.ml_score_contribution)
     _, img_redacted = sanitize_input_for_storage("message-image", ocr_text_for_scan)
     img_report_payload = build_sanitized_report_payload(
         rule_score=analysis.overall_risk_score or 0,
@@ -480,16 +511,16 @@ async def scan_message_image(
 
     saved_id: int | None = None
     if (
-        analysis.overall_risk_score is not None
-        and analysis.overall_risk_level in SAVABLE_RISK_LEVELS
+        fused_img.combined_risk_score is not None
+        and fused_img.risk_level in SAVABLE_RISK_LEVELS
     ):
         try:
             saved = save_scan_history(
                 db,
                 scan_type="message-image",
                 input_text=ocr_text_for_scan,
-                risk_score=analysis.overall_risk_score,
-                risk_level=analysis.overall_risk_level,
+                risk_score=fused_img.combined_risk_score,
+                risk_level=fused_img.risk_level,
                 detected_indicators=analysis.detected_indicators,
                 explanations=analysis.explanations,
                 recommendations=analysis.recommendations,
@@ -504,16 +535,22 @@ async def scan_message_image(
             ) from exc
 
     multi_exp = _build_message_multi_exp(analysis)
+    img_limitations = list(analysis.limitations)
+    if not ml_msg_pred.available:
+        img_limitations.append(
+            "Message ML model is currently unavailable; assessment relies on URL/rule checks only."
+        )
+    img_status = "completed" if fused_img.combined_risk_score is not None else analysis.status
 
     return ScanResponse(
         success=True,
         scan_id=saved_id,
         scan_type="message-image",
-        risk_score=analysis.overall_risk_score,
-        risk_level=analysis.overall_risk_level,
+        risk_score=fused_img.combined_risk_score,
+        risk_level=fused_img.risk_level,
         rule_score=analysis.overall_risk_score,
-        combined_risk_score=analysis.overall_risk_score,
-        ml_analysis=_to_ml_schema(ml_msg_pred, 0),
+        combined_risk_score=fused_img.combined_risk_score,
+        ml_analysis=ml_img_schema,
         inspection_status=analysis.inspection_status,
         inspection_note=analysis.inspection_note,
         blocked_destinations=analysis.blocked_destinations,
@@ -531,19 +568,22 @@ async def scan_message_image(
         explanations=analysis.explanations,
         recommendations=analysis.recommendations,
         multilingual_explanations=multi_exp,
-        limitations=analysis.limitations,
+        limitations=img_limitations,
         extracted_text=ocr_result.extracted_text,
         detected_urls=analysis.detected_urls,
         url_results=analysis.url_results,
-        overall_risk_score=analysis.overall_risk_score,
-        overall_risk_level=analysis.overall_risk_level,
+        overall_risk_score=fused_img.combined_risk_score,
+        overall_risk_level=fused_img.risk_level,
+        message_risk_score=fused_img.message_risk_score,
+        url_risk_score=fused_img.url_risk_score,
+        evidence_summary=fused_img.fusion_explanation,
         ocr_confidence=ocr_result.ocr_confidence,
         low_ocr_confidence_warning=ocr_result.low_confidence_warning,
         ocr_status=ocr_result.ocr_status,
         ocr_warnings=list(ocr_result.ocr_warnings),
         suggested_url_candidates=analysis.suggested_url_candidates,
-        status=analysis.status,
-        explanation=analysis.explanation,
+        status=img_status,
+        explanation=fused_img.fusion_explanation,
         disclaimer=(
             "OCR accuracy depends on image clarity, and URL-first analysis inspects extracted links only. "
             "A low-risk result does not guarantee safety."

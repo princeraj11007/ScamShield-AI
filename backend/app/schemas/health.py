@@ -1,6 +1,6 @@
 """Pydantic response schema for the health-check endpoint."""
 
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
 
 class HealthResponse(BaseModel):
@@ -13,3 +13,4 @@ class HealthResponse(BaseModel):
     timestamp: str
     gemini_configured: bool = False
     gemini_status: str = "unavailable"
+    ml_status: dict[str, dict[str, object]] = Field(default_factory=dict)

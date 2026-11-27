@@ -142,6 +142,9 @@ export function normalizeScanResponse(raw, fallbackType = 'url') {
     extractedText: raw?.extracted_text ?? null,
     detectedUrls: Array.isArray(raw?.detected_urls) ? raw.detected_urls : [],
     urlResults: Array.isArray(raw?.url_results) ? raw.url_results : [],
+    messageRiskScore: raw?.message_risk_score ?? null,
+    urlRiskScore: raw?.url_risk_score ?? null,
+    evidenceSummary: raw?.evidence_summary ?? null,
     ocrConfidence:
       typeof raw?.ocr_confidence === 'number' ? raw.ocr_confidence : null,
     lowOcrConfidenceWarning: raw?.low_ocr_confidence_warning ?? null,

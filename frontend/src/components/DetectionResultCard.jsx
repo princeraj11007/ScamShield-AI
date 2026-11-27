@@ -277,14 +277,62 @@ export default function DetectionResultCard({
         <div className="space-y-2 sm:col-span-2">
           <div className="flex flex-wrap items-center gap-2">
             <StatusBadge label={scanResult.riskLevel} size="md" />
+            {scanResult.messageRiskScore !== null && (
+              <span className="rounded border border-[#263449] bg-[#111C30] px-2 py-0.5 text-[10px] font-medium text-[#94A3B8]">
+                Message ML Score: {scanResult.messageRiskScore}/100
+              </span>
+            )}
+            {scanResult.urlRiskScore !== null && (
+              <span className="rounded border border-[#263449] bg-[#111C30] px-2 py-0.5 text-[10px] font-medium text-[#94A3B8]">
+                URL Analysis Score: {scanResult.urlRiskScore}/100
+              </span>
+            )}
           </div>
           <p className="text-xs leading-relaxed text-[#F1F5F9]">
-            {localizedBundle?.summary || scanResult.inspectionNote}
+            {localizedBundle?.summary || scanResult.evidenceSummary || scanResult.inspectionNote}
           </p>
           {scanResult.explanation && scanResult.explanation !== scanResult.inspectionNote && (
             <p className="text-xs leading-relaxed text-[#94A3B8]">{scanResult.explanation}</p>
           )}
         </div>
+      </div>
+
+      {/* Machine Learning Layer Summary (Always Visible) */}
+      <div className="rounded-lg border border-[#263449] bg-[#0B1120] p-3.5 text-xs">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="inline-flex items-center gap-1.5 font-semibold text-[#F1F5F9]">
+            <Cpu className="h-3.5 w-3.5 text-[#3B82F6]" />
+            Machine Learning Analysis
+          </span>
+          <div className="flex flex-wrap items-center gap-2 font-mono text-[11px] text-[#94A3B8]">
+            {scanResult.mlAnalysis?.model_version && (
+              <span className="rounded border border-[#263449] bg-[#111C30] px-2 py-0.5 text-[10px] text-[#93C5FD]">
+                {scanResult.mlAnalysis.model_version}
+              </span>
+            )}
+            <span>{scanResult.mlAnalysis?.available ? 'Available' : 'Unavailable'}</span>
+          </div>
+        </div>
+        {scanResult.mlAnalysis?.available ? (
+          <p className="mt-1.5 text-[#CBD5E1]">
+            Prediction: <strong className="text-[#F1F5F9]">{scanResult.mlAnalysis.prediction}</strong>
+            {scanResult.mlAnalysis.confidence !== null && (
+              <span className="ml-1 text-[#94A3B8]">
+                ({Math.round(scanResult.mlAnalysis.confidence * 100)}% confidence)
+              </span>
+            )}
+            {typeof scanResult.mlAnalysis.score_contribution === 'number' &&
+              scanResult.mlAnalysis.score_contribution > 0 && (
+                <span className="ml-2 text-[#93C5FD]">
+                  +{scanResult.mlAnalysis.score_contribution} risk contribution
+                </span>
+              )}
+          </p>
+        ) : (
+          <p className="mt-1.5 text-[#FCD34D]">
+            ML model unavailable for this scan; rule-based scoring remains active.
+          </p>
+        )}
       </div>
 
       {/* OCR Extracted Text Review */}
@@ -343,6 +391,12 @@ export default function DetectionResultCard({
                     {typeof item.risk_score === 'number' && (
                       <span className="text-[10px] font-sans font-semibold text-[#94A3B8]">
                         {item.risk_score}/100 ({item.risk_level})
+                        {item.ml_analysis?.available &&
+                          ` · ML: ${item.ml_analysis.prediction}${
+                            typeof item.ml_analysis.confidence === 'number'
+                              ? ` (${Math.round(item.ml_analysis.confidence * 100)}%)`
+                              : ''
+                          }`}
                       </span>
                     )}
                   </li>

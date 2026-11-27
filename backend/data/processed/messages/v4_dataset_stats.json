@@ -1,0 +1,21 @@
+{
+  "real_train_rows": 7283,
+  "real_val_rows": 910,
+  "real_test_untouched_rows": 911,
+  "eval_transactional_untouched_rows": 42,
+  "supplementary_added_total": 252,
+  "supplementary_excluded_leakage_or_dup": 18,
+  "train_v4_rows": 7494,
+  "val_v4_rows": 951,
+  "train_v4_class_dist": {
+    "Legitimate": 4203,
+    "Spam": 1487,
+    "Phishing": 1804
+  },
+  "val_v4_class_dist": {
+    "Spam": 184,
+    "Legitimate": 538,
+    "Phishing": 229
+  },
+  "train_v4_legit_with_url": 173
+}

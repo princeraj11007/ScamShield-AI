@@ -9,6 +9,7 @@ from app.core.config import MessageAnalyzerConfig, ThreatIntelConfig, settings
 from app.ml.predictor import predict_url_ml
 from app.schemas.scan import (
     DomainIntelligenceSchema,
+    MLAnalysisSchema,
     RuleFindingSchema,
     SuggestedUrlCandidateSchema,
     UrlScanItem,
@@ -220,6 +221,17 @@ def analyze_message_urls(
                     file_download_indicators=downloads_schema,
                     reputation_status=assessment.reputation_status,
                     limitations=assessment.limitations,
+                    ml_analysis=MLAnalysisSchema(
+                        available=ml_url_pred.available,
+                        prediction=ml_url_pred.prediction,
+                        confidence=ml_url_pred.confidence,
+                        calibrated=ml_url_pred.calibrated,
+                        probabilities=ml_url_pred.probabilities,
+                        model_version=ml_url_pred.model_version,
+                        score_contribution=assessment.ml_score_contribution,
+                        disclaimer=ml_url_pred.disclaimer,
+                        error=ml_url_pred.error,
+                    ),
                 )
             )
             valid_scores.append(assessment.risk_score)

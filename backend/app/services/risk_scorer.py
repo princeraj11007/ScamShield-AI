@@ -2,12 +2,32 @@
 
 from __future__ import annotations
 
+import re
 from dataclasses import dataclass
 
 from app.core.config import MLConfig, RiskThresholds, settings
 from app.ml.predictor import MLPredictionResult
 from app.services.indicators import RuleFinding
 from app.services.website_inspector import InspectionOutcome
+
+_MESSAGE_SCAM_SIGNAL_RE = re.compile(
+    r"\b("
+    r"otp|pin|cvv|kyc|pan|password|passcode|netbanking|"
+    r"suspended|blocked|deactivated|terminated|arrest\s+warrant|penalty|"
+    r"lottery|jackpot|prize|cash\s+reward|cash\s+grant|winner|won\b|"
+    r"urgent|immediately|within\s+\d+\s+hours?|act\s+now|final\s+notice|"
+    r"claim\s+now|claim\s+your|processing\s+fee|shipping\s+fee|clearance\s+fee|"
+    r"win\s+free|free\s+iphone|earn\s+rs\.?\s*\d+|working\s+from\s+home"
+    r")\b",
+    re.IGNORECASE,
+)
+
+
+def detect_message_scam_signals(raw_message: str | None) -> bool:
+    """Return True if message text contains explicit scam/credential/urgency indicators."""
+    if not raw_message:
+        return False
+    return bool(_MESSAGE_SCAM_SIGNAL_RE.search(raw_message))
 
 
 @dataclass(frozen=True)
@@ -109,6 +129,179 @@ def compute_ml_score_contribution(
 
     boost = round((ml_prediction.confidence - 0.5) * 30)
     return min(ml_config.combined_ml_boost_cap, max(0, boost))
+
+
+@dataclass(frozen=True)
+class FusedMessageRisk:
+    """Unified message-level and URL-level risk fusion result."""
+
+    combined_risk_score: int | None
+    risk_level: str
+    message_risk_score: int | None
+    url_risk_score: int | None
+    ml_score_contribution: int
+    fusion_explanation: str
+
+
+def compute_message_ml_contribution(
+    ml_prediction: MLPredictionResult | None,
+    ml_config: MLConfig = settings.ml_config,
+) -> int | None:
+    """Convert calibrated message ML prediction into a bounded 0-65 risk score.
+
+    Returns None when the message ML model is unavailable.
+    """
+    if ml_prediction is None or not ml_prediction.available:
+        return None
+
+    label = ml_prediction.prediction
+    conf = ml_prediction.confidence
+    if conf is None or label == "Legitimate" or conf < ml_config.high_confidence_threshold:
+        return 0
+
+    if label == "Spam":
+        # Map 0.75..1.00 Spam confidence into bounded Suspicious range (25..35)
+        return min(35, max(25, round(25 + (conf - 0.75) * 40)))
+
+    if label in {"Phishing", "Scam"}:
+        if conf >= 0.98:
+            # Extreme confidence (>= 98%) maps to 50..55 (Dangerous)
+            return min(55, max(50, round(50 + (conf - 0.98) * 250)))
+        if conf >= 0.85:
+            # High confidence (85-97%) maps to 35..49 (Suspicious)
+            return min(49, max(35, round(35 + (conf - 0.85) * 108)))
+        # Moderate-high confidence (75-84%) maps to 25..34 (Suspicious)
+        return min(34, max(25, round(25 + (conf - 0.75) * 90)))
+
+    return 0
+
+
+def fuse_message_and_url_risk(
+    *,
+    url_risk_score: int | None,
+    ml_msg_pred: MLPredictionResult | None,
+    message_text: str | None = None,
+    any_inspection_completed: bool = False,
+    thresholds: RiskThresholds = settings.risk_thresholds,
+    ml_config: MLConfig = settings.ml_config,
+) -> FusedMessageRisk:
+    """Centralized risk fusion combining message ML and URL-level rule/ML/intel scores.
+
+    - Preserves URL-level max score without double-counting URLs.
+    - Allows message ML to score no-URL messages when available.
+    - Calibrates message ML against __url__ training bias when extracted URLs scored 0.
+    - Prevents a safe URL from masking a suspicious/phishing message with scam indicators.
+    - Never marks an input Safe when both URLs and ML are unavailable.
+    """
+    msg_score = compute_message_ml_contribution(ml_msg_pred, ml_config=ml_config)
+    has_scam_signals = (
+        detect_message_scam_signals(message_text) if message_text is not None else None
+    )
+
+    if url_risk_score is None:
+        if msg_score is None:
+            return FusedMessageRisk(
+                combined_risk_score=None,
+                risk_level="Unavailable",
+                message_risk_score=None,
+                url_risk_score=None,
+                ml_score_contribution=0,
+                fusion_explanation=(
+                    "No URL was detected and the message ML model is unavailable; "
+                    "risk assessment cannot be completed."
+                ),
+            )
+
+        calibrated_msg_score = msg_score
+        if has_scam_signals is False and calibrated_msg_score >= 25:
+            # Without explicit scam/urgency/credential signals, cap uncorroborated no-URL ML below Suspicious
+            calibrated_msg_score = min(20, calibrated_msg_score)
+
+        if calibrated_msg_score > thresholds.suspicious_max:
+            level = "Dangerous"
+        elif calibrated_msg_score > thresholds.safe_max:
+            level = "Suspicious"
+        else:
+            level = "No strong indicators detected"
+
+        conf_pct = (
+            f"{round(ml_msg_pred.confidence * 100)}%"
+            if ml_msg_pred and ml_msg_pred.confidence is not None
+            else "N/A"
+        )
+        pred_name = ml_msg_pred.prediction if ml_msg_pred else "Unknown"
+        return FusedMessageRisk(
+            combined_risk_score=calibrated_msg_score,
+            risk_level=level,
+            message_risk_score=calibrated_msg_score,
+            url_risk_score=None,
+            ml_score_contribution=calibrated_msg_score,
+            fusion_explanation=(
+                f"No URL detected. Message-level ML classified text as {pred_name} "
+                f"({conf_pct} confidence), yielding message risk {calibrated_msg_score}/100 ({level})."
+            ),
+        )
+
+    # URLs were detected and scored (URL rules + URL ML + threat intel)
+    effective_msg = msg_score or 0
+    if url_risk_score == 0 and has_scam_signals is False and effective_msg >= 25:
+        # Neutralize __url__ training bias on benign transactional/promotional messages with safe URLs
+        effective_msg = min(15, effective_msg)
+
+    if url_risk_score >= 50:
+        # URL evidence is already Dangerous; do not double-count or inflate above URL score
+        combined = min(100, max(0, url_risk_score))
+        synergy = 0
+    elif url_risk_score == 0:
+        # Safe URL must not mask a suspicious/phishing message
+        combined = min(100, max(0, effective_msg))
+        synergy = 0
+    else:
+        # 1..49 URL risk + message ML: bounded fusion capped without double-counting
+        synergy = (
+            min(ml_config.combined_ml_boost_cap, round(effective_msg * 0.3))
+            if effective_msg >= 25
+            else 0
+        )
+        combined = min(100, max(url_risk_score, effective_msg) + synergy)
+
+    level = classify_risk_score(
+        combined,
+        inspection_completed=any_inspection_completed,
+        thresholds=thresholds,
+    )
+    ml_delta = max(0, combined - url_risk_score)
+    reported_msg_score = effective_msg if msg_score is not None else None
+
+    if msg_score is None:
+        explanation = (
+            f"URL-level analysis scored {url_risk_score}/100 ({level}). "
+            "Message ML was unavailable."
+        )
+    elif synergy > 0:
+        explanation = (
+            f"Combined risk {combined}/100 ({level}) fuses URL-level evidence ({url_risk_score}/100) "
+            f"and message ML ({ml_msg_pred.prediction}, {effective_msg}/100) with +{synergy} multi-layer agreement."
+        )
+    elif effective_msg > url_risk_score:
+        explanation = (
+            f"Combined risk {combined}/100 ({level}) reflects message ML "
+            f"({ml_msg_pred.prediction}, {effective_msg}/100) even though extracted URLs scored {url_risk_score}/100."
+        )
+    else:
+        explanation = (
+            f"Combined risk {combined}/100 ({level}) reflects URL-level evidence ({url_risk_score}/100); "
+            f"message ML predicted {ml_msg_pred.prediction}."
+        )
+
+    return FusedMessageRisk(
+        combined_risk_score=combined,
+        risk_level=level,
+        message_risk_score=reported_msg_score,
+        url_risk_score=url_risk_score,
+        ml_score_contribution=ml_delta,
+        fusion_explanation=explanation,
+    )
 
 
 def score_indicators(

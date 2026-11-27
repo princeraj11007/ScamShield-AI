@@ -91,8 +91,67 @@ def extract_url_lexical_matrix(urls) -> np.ndarray:
 
 
 def preprocess_message_text(raw_text: str) -> str:
-    """Normalize message text for TF-IDF without leaking raw URLs."""
+    """Normalize message text for TF-IDF while preserving safe scheme hints without leaking raw URLs."""
     text = (raw_text or "").strip().lower()
-    text = _URL_IN_MSG_RE.sub(" __url__ ", text)
+
+    def _replace_url(match: re.Match[str]) -> str:
+        token = match.group(0).lower()
+        if token.startswith("https://"):
+            return " __url_https__ "
+        if token.startswith("http://"):
+            return " __url_http__ "
+        return " __url_other__ "
+
+    text = _URL_IN_MSG_RE.sub(_replace_url, text)
     text = re.sub(r"\s+", " ", text).strip()
     return text
+
+
+_MSG_CREDENTIAL_RE = re.compile(
+    r"\b(otp|pin|cvv|kyc|pan|password|passcode|netbanking|verify|confirm\s+your\s+account)\b",
+    re.IGNORECASE,
+)
+_MSG_URGENCY_RE = re.compile(
+    r"\b(urgent|immediately|suspended|blocked|deactivated|arrest|penalty|final\s+notice|within\s+\d+\s+hours?)\b",
+    re.IGNORECASE,
+)
+_MSG_PRIZE_RE = re.compile(
+    r"\b(lottery|jackpot|prize|cash\s+reward|cash\s+grant|winner|free\s+iphone|processing\s+fee|clearance\s+fee)\b",
+    re.IGNORECASE,
+)
+_MSG_TRANSACTIONAL_RE = re.compile(
+    r"\b(order|shipped|delivered|tracking|invoice|receipt|statement|appointment|boarding\s+pass|ticket|subscription|meeting\s+notes|webinar|newsletter)\b",
+    re.IGNORECASE,
+)
+_SHORTENER_IN_MSG_RE = re.compile(
+    r"\b(?:bit\.ly|tinyurl\.com|t\.co|goo\.gl|ow\.ly|is\.gd|cutt\.ly|rb\.gy|shorturl\.at)\b",
+    re.IGNORECASE,
+)
+_IP_URL_IN_MSG_RE = re.compile(r"https?://(?:\d{1,3}\.){3}\d{1,3}\b", re.IGNORECASE)
+
+
+def extract_single_message_lexical_features(raw_text: str) -> list[float]:
+    """Extract 10 deterministic message-level context & URL-type features."""
+    text = raw_text or ""
+    lower = text.lower()
+    alpha_chars = [ch for ch in text if ch.isalpha()]
+    upper_ratio = (
+        sum(1 for ch in alpha_chars if ch.isupper()) / max(1, len(alpha_chars))
+    )
+    return [
+        1.0 if "https://" in lower else 0.0,
+        1.0 if "http://" in lower else 0.0,
+        1.0 if _IP_URL_IN_MSG_RE.search(text) else 0.0,
+        1.0 if _SHORTENER_IN_MSG_RE.search(text) else 0.0,
+        float(len(_MSG_CREDENTIAL_RE.findall(text))),
+        float(len(_MSG_URGENCY_RE.findall(text))),
+        float(len(_MSG_PRIZE_RE.findall(text))),
+        float(len(_MSG_TRANSACTIONAL_RE.findall(text))),
+        float(text.count("!")),
+        round(float(upper_ratio), 4),
+    ]
+
+
+def extract_message_lexical_matrix(messages) -> np.ndarray:
+    """Scikit-learn FunctionTransformer-compatible batch message feature extractor."""
+    return np.asarray([extract_single_message_lexical_features(m) for m in messages], dtype=np.float64)

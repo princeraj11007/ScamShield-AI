@@ -22,10 +22,9 @@ def test_normal_message_with_low_risk_url() -> None:
     assert data["scan_type"] == "message"
     assert data["status"] == "completed"
     assert data["detected_urls"] == ["https://example.com/order"]
-    assert data["overall_risk_score"] == 0
-    assert data["overall_risk_level"] == "Inspection unavailable"
-    assert len(data["url_results"]) == 1
+    assert data["url_risk_score"] == 0
     assert data["url_results"][0]["risk_score"] == 0
+    assert len(data["url_results"]) == 1
 
 
 def test_normal_message_with_suspicious_url() -> None:
@@ -94,8 +93,14 @@ def test_message_with_duplicate_urls_deduplicates() -> None:
     assert len(data["url_results"]) == 1
 
 
-def test_message_with_no_url_returns_unavailable() -> None:
-    """Message with no URL must not be scored or labeled Safe."""
+def test_message_with_no_url_returns_unavailable_when_ml_unavailable(monkeypatch) -> None:
+    """Message with no URL and unavailable ML must not be scored or labeled Safe."""
+    from app.ml.predictor import MLPredictionResult
+
+    monkeypatch.setattr(
+        "app.api.routes.predict_message_ml",
+        lambda _msg: MLPredictionResult(available=False, prediction="Model unavailable"),
+    )
     response = client.post(
         "/api/scan/message",
         json={"message": "Hello! Dear customer, your order is ready. Thank you!"},
@@ -108,11 +113,10 @@ def test_message_with_no_url_returns_unavailable() -> None:
     assert data["url_results"] == []
     assert data["overall_risk_score"] is None
     assert data["overall_risk_level"] == "Unavailable"
-    assert "no url detected" in data["explanation"].lower()
 
 
-def test_ordinary_scammy_wording_does_not_inflate_url_score() -> None:
-    """Ordinary/urgent wording must NOT independently increase the URL-based score."""
+def test_safe_url_does_not_mask_phishing_message_ml() -> None:
+    """A safe URL must NOT hide a high-confidence phishing/scam message."""
     response = client.post(
         "/api/scan/message",
         json={
@@ -125,8 +129,11 @@ def test_ordinary_scammy_wording_does_not_inflate_url_score() -> None:
     assert response.status_code == 200
 
     data = response.json()
-    assert data["overall_risk_score"] == 0
-    assert data["overall_risk_level"] == "Inspection unavailable"
+    assert data["url_risk_score"] == 0
+    assert data["ml_analysis"]["available"] is True
+    assert data["ml_analysis"]["prediction"] in {"Phishing", "Spam"}
+    assert data["overall_risk_score"] >= 25
+    assert data["overall_risk_level"] in {"Suspicious", "Dangerous"}
 
 
 def test_same_url_consistent_across_url_and_message_scanners() -> None:

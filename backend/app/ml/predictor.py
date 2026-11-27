@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import logging
 import threading
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -10,6 +11,8 @@ from pathlib import Path
 import joblib
 
 from app.core.config import settings
+
+logger = logging.getLogger(__name__)
 
 _DEFAULT_ARTIFACTS_DIR = Path(__file__).resolve().parent / "artifacts"
 _DEFAULT_DISCLAIMER = "ML predictions are probabilistic and may be incorrect."
@@ -54,6 +57,7 @@ class MLModelRegistry:
             model_path = self._artifacts_dir / f"{kind}_model.joblib"
             meta_path = self._artifacts_dir / f"{kind}_model_meta.json"
             if not model_path.exists():
+                logger.warning("ML model missing kind=%s file=%s", kind, model_path.name)
                 return None
 
             try:
@@ -62,8 +66,20 @@ class MLModelRegistry:
                 if meta_path.exists():
                     meta = json.loads(meta_path.read_text(encoding="utf-8"))
                 self._cache[kind] = (model, meta)
+                logger.info(
+                    "ML model loaded kind=%s version=%s file=%s",
+                    kind,
+                    meta.get("model_version"),
+                    model_path.name,
+                )
                 return self._cache[kind]
-            except Exception:
+            except Exception as exc:
+                logger.warning(
+                    "ML model loading failed kind=%s file=%s error=%s",
+                    kind,
+                    model_path.name,
+                    type(exc).__name__,
+                )
                 return None
 
     def predict(self, kind: str, text: str) -> MLPredictionResult:
@@ -101,6 +117,13 @@ class MLModelRegistry:
                 if calibrated and pred_label in probs_dict:
                     confidence = probs_dict[pred_label]
 
+            logger.info(
+                "ML inference completed kind=%s version=%s prediction=%s confidence=%s",
+                kind,
+                version,
+                pred_label,
+                confidence,
+            )
             return MLPredictionResult(
                 available=True,
                 prediction=pred_label,
@@ -109,13 +132,34 @@ class MLModelRegistry:
                 probabilities=probs_dict,
                 model_version=version,
             )
-        except Exception:
+        except Exception as exc:
+            logger.warning(
+                "ML inference failed kind=%s version=%s error=%s",
+                kind,
+                version,
+                type(exc).__name__,
+            )
             return MLPredictionResult(
                 available=False,
                 prediction="Model unavailable",
                 model_version=version,
                 error=f"ML inference failed for {kind} input.",
             )
+
+    def get_ml_health(self) -> dict[str, dict[str, object]]:
+        """Return safe runtime availability/version metadata for URL and message models."""
+        health: dict[str, dict[str, object]] = {}
+        for kind in ("url", "message"):
+            loaded = self._load_model(kind)
+            if loaded is None:
+                health[kind] = {"available": False, "model_version": None}
+            else:
+                _, meta = loaded
+                health[kind] = {
+                    "available": True,
+                    "model_version": meta.get("model_version"),
+                }
+        return health
 
 
 _registry = MLModelRegistry()

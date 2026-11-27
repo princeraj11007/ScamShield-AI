@@ -45,8 +45,8 @@ def test_valid_image_upload_with_readable_url(monkeypatch) -> None:
     assert data["scan_type"] == "message-image"
     assert data["extracted_text"] == "Check https://example.com/login"
     assert data["detected_urls"] == ["https://example.com/login"]
-    assert data["overall_risk_score"] == 10  # +10 credential_url_pattern (/login)
-    assert data["overall_risk_level"] == "Inspection unavailable"
+    assert data["url_risk_score"] == 10  # +10 credential_url_pattern (/login)
+    assert data["overall_risk_score"] >= 10
     assert data["ocr_confidence"] == 0.96
 
 
@@ -95,7 +95,9 @@ def test_image_with_multiple_urls(monkeypatch) -> None:
 
 
 def test_image_with_no_url_returns_unavailable(monkeypatch) -> None:
-    """14. Image with readable text but no URL returns Unavailable (not Safe)."""
+    """14. Image with readable text, no URL, and unavailable ML returns Unavailable (not Safe)."""
+    from app.ml.predictor import MLPredictionResult
+
     png_bytes = _make_png_bytes()
 
     monkeypatch.setattr(
@@ -105,6 +107,10 @@ def test_image_with_no_url_returns_unavailable(monkeypatch) -> None:
             ocr_confidence=0.92,
             low_confidence_warning=None,
         ),
+    )
+    monkeypatch.setattr(
+        "app.api.routes.predict_message_ml",
+        lambda _msg: MLPredictionResult(available=False, prediction="Model unavailable"),
     )
 
     res = client.post(

@@ -146,6 +146,7 @@ class UrlScanItem(BaseModel):
     file_download_indicators: list[RuleFindingSchema] = []
     reputation_status: str = "Check unavailable"
     limitations: list[str] = []
+    ml_analysis: MLAnalysisSchema | None = None
     error: str | None = None
 
 
@@ -200,6 +201,9 @@ class ScanResponse(BaseModel):
     url_results: list[UrlScanItem] = []
     overall_risk_score: int | None = Field(default=None, ge=0, le=100)
     overall_risk_level: AssessmentLevel | None = None
+    message_risk_score: int | None = Field(default=None, ge=0, le=100)
+    url_risk_score: int | None = Field(default=None, ge=0, le=100)
+    evidence_summary: str | None = None
     ocr_confidence: float | None = Field(default=None, ge=0.0, le=1.0)
     low_ocr_confidence_warning: str | None = None
     ocr_status: str | None = None

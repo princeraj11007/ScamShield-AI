@@ -1,0 +1,43 @@
+text,label,category,has_url
+"Hello! Dear customer, your order #4821 is ready. Please check https://example.com/order",Legitimate,transactional_safe_url,true
+"Your Amazon package has been shipped. Track delivery at https://example.com/track/9921",Legitimate,transactional_safe_url,true
+"Payment of Rs. 1,250 received for Invoice #INV-204. View receipt: https://example.com/receipts/204",Legitimate,transactional_safe_url,true
+"Your monthly bank statement is ready. Sign in via our portal https://example.com/statements",Legitimate,transactional_safe_url,true
+"Appointment confirmed for tomorrow at 10:30 AM. Manage booking at https://example.com/appointments",Legitimate,transactional_safe_url,true
+"Your flight check-in is now open. Download boarding pass at https://example.com/checkin",Legitimate,transactional_safe_url,true
+"Subscription renewed for 1 year. Manage billing preferences at https://example.com/billing",Legitimate,transactional_safe_url,true
+"Your support ticket #7741 has been updated. View reply at https://example.com/support/7741",Legitimate,transactional_safe_url,true
+"Order #9012 delivered to front desk. Rate your experience at https://example.com/feedback",Legitimate,transactional_safe_url,true
+"Your electricity bill for November is generated. View details at https://example.com/bills",Legitimate,transactional_safe_url,true
+"Hi team, the meeting notes are uploaded at https://example.com/notes/weekly",Legitimate,transactional_safe_url,true
+"Verify your email address to complete registration at https://example.com/confirm",Legitimate,transactional_safe_url,true
+"Hi team, our weekly standup is moved to 3 PM in Room B.",Legitimate,transactional_no_url,false
+"Your order #4821 has been packed and will arrive tomorrow by 6 PM.",Legitimate,transactional_no_url,false
+"Payment of Rs. 850 to Metro Mart was successful. Ref No: 41298812.",Legitimate,transactional_no_url,false
+"Your parcel was delivered at the security gate at 2:15 PM today.",Legitimate,transactional_no_url,false
+"Reminder: Your dentist appointment is scheduled for Friday at 11:00 AM.",Legitimate,transactional_no_url,false
+"Account alert: Your savings account balance was debited by Rs. 500 at ATM.",Legitimate,transactional_no_url,false
+"Weekend sale: 20% off winter jackets until Sunday. Browse at https://example.com/sale",Legitimate,promotional,true
+"Thanks for subscribing to our monthly tech newsletter! Read issue #12 at https://example.com/blog",Legitimate,promotional,true
+"New features are live in your workspace. See release notes at https://example.com/changelog",Legitimate,promotional,true
+"Join our free webinar on cloud security this Thursday at 4 PM.",Legitimate,promotional,false
+"WIN FREE REWARDS NOW! Reply YES to claim your 5000 bonus points today! Limited offer!",Spam,spam,false
+"Exclusive deal!! Buy 1 get 3 free luxury watches! Text STOP to opt out. bit.ly/watch-deal-99",Spam,spam,true
+"Hot singles in your area want to chat tonight! Click www.chat-now-promo.example/join",Spam,spam,true
+"Earn Rs. 15,000 daily working from home! No experience needed! Message us now!",Spam,spam,false
+"FLASH SALE 90% OFF Designer Bags TODAY ONLY!! Shop now at http://cheap-bags-sale.top/buy",Spam,spam,true
+"You have 3 unread promotional vouchers waiting. Claim before midnight!",Spam,spam,false
+"URGENT: Your bank KYC is suspended. Verify immediately at http://paypa1-secure-login.com/verify",Phishing,phishing_with_url,true
+"Your Netflix account is on hold due to payment failure. Update card at http://netf1ix-billing-update.xyz/login",Phishing,phishing_with_url,true
+"SBI Alert: Your netbanking will be blocked today. Complete PAN KYC at http://sbi-kyc-portal.top/auth",Phishing,phishing_with_url,true
+"Unusual sign-in detected on your email. Confirm password now: http://192.168.1.50/mail-verify",Phishing,phishing_with_url,true
+"You received a tax refund of $450. Claim within 24 hours at http://gov-refund-claim.click/form",Phishing,phishing_with_url,true
+"Parcel held at customs! Pay Rs. 49 clearance fee at http://bit.ly/customs-fee-pay",Phishing,phishing_with_url,true
+"Security warning: Your PayPal wallet is limited. Restore access at paypa1-secure-login.com/verify",Phishing,phishing_with_url,true
+"Microsoft 365 password expires today. Keep same password at http://ms-auth-renew.gq/login",Phishing,phishing_with_url,true
+"Congratulations! You won a lottery prize of Rs. 25,00,000! Share your bank account and OTP to claim cash reward immediately!",Phishing,phishing_no_url,false
+"URGENT: Your bank account will be blocked in 2 hours. Call this number and share your debit card PIN and CVV immediately.",Phishing,phishing_no_url,false
+"Dear winner, you have been selected for an international cash grant. Reply with your full name, address, and processing fee.",Phishing,phishing_no_url,false
+"Final notice from tax department: arrest warrant issued unless you transfer Rs. 15,000 penalty within 1 hour.",Phishing,phishing_no_url,false
+"Your UPI account is suspended for suspicious activity. Send your 6-digit UPI PIN to reactivate immediately.",Phishing,phishing_no_url,false
+"Congratulations! Your mobile number won a free iPhone 16! Pay Rs. 999 shipping fee to claim your prize now.",Phishing,phishing_no_url,false

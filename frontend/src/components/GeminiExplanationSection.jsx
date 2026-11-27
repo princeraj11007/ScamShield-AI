@@ -4,7 +4,7 @@ import {
   Volume2,
   Play,
   Pause,
-  Square,
+  RotateCcw,
   ChevronDown,
   ChevronUp,
   Loader2,
@@ -18,6 +18,19 @@ const LANG_OPTIONS = [
   { id: 'hi', label: 'हिंदी' },
   { id: 'hinglish', label: 'Hinglish' },
 ]
+
+function buildSpeechScript(explanation, lang) {
+  if (!explanation) return ''
+  const actions = explanation.recommended_actions?.slice(0, 3)?.join('; ') || ''
+  const parts = [
+    explanation.title,
+    explanation.short_summary,
+    explanation.overall_explanation,
+    actions ? `${lang === 'hi' ? 'सुझाए गए कदम: ' : 'Recommended actions: '}${actions}` : '',
+    explanation.confidence_limitations,
+  ]
+  return parts.filter(Boolean).join(' ')
+}
 
 /**
  * Gemini-powered "Why is this flagged?" explanation + TTS audio section.
@@ -33,11 +46,12 @@ export default function GeminiExplanationSection({
     data: null,
     error: '',
   })
-  const [expanded, setExpanded] = useState(false)
+  const [expanded, setExpanded] = useState(true)
 
   const [audioState, setAudioState] = useState({
     loading: false,
     status: 'idle', // idle | playing | paused
+    source: '', // '' | 'gemini' | 'browser' | 'unavailable'
     error: '',
     url: '',
   })
@@ -49,15 +63,18 @@ export default function GeminiExplanationSection({
       audioRef.current.currentTime = 0
       audioRef.current = null
     }
+    if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.cancel()
+    }
     setAudioState((prev) => {
       if (prev.url) URL.revokeObjectURL(prev.url)
-      return { loading: false, status: 'idle', error: '', url: '' }
+      return { loading: false, status: 'idle', source: '', error: '', url: '' }
     })
   }
 
   useEffect(() => {
     setAiState({ loading: false, data: null, error: '' })
-    setExpanded(false)
+    setExpanded(true)
     cleanupAudio()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [scanResult?.scanId, scanResult?.scannedAt])
@@ -66,6 +83,9 @@ export default function GeminiExplanationSection({
     return () => {
       if (audioRef.current) {
         audioRef.current.pause()
+      }
+      if (typeof window !== 'undefined' && 'speechSynthesis' in window) {
+        window.speechSynthesis.cancel()
       }
     }
   }, [])
@@ -92,12 +112,65 @@ export default function GeminiExplanationSection({
     }
   }
 
+  const startBrowserSpeechFallback = (ttsErrorMsg) => {
+    const explanation = aiState.data?.explanation
+    const synthAvailable =
+      typeof window !== 'undefined' &&
+      'speechSynthesis' in window &&
+      typeof SpeechSynthesisUtterance !== 'undefined'
+
+    if (!synthAvailable || !explanation) {
+      setAudioState({
+        loading: false,
+        status: 'idle',
+        source: 'unavailable',
+        error: ttsErrorMsg || 'Audio explanation is unavailable.',
+        url: '',
+      })
+      return
+    }
+
+    window.speechSynthesis.cancel()
+    const utterance = new SpeechSynthesisUtterance(buildSpeechScript(explanation, selectedLang))
+    utterance.lang = selectedLang === 'hi' ? 'hi-IN' : selectedLang === 'hinglish' ? 'en-IN' : 'en-US'
+    utterance.onend = () => {
+      setAudioState((prev) => ({ ...prev, status: 'idle' }))
+    }
+    utterance.onerror = () => {
+      setAudioState({
+        loading: false,
+        status: 'idle',
+        source: 'unavailable',
+        error: 'Audio playback failed in browser speech synthesis.',
+        url: '',
+      })
+    }
+    window.speechSynthesis.speak(utterance)
+    setAudioState({
+      loading: false,
+      status: 'playing',
+      source: 'browser',
+      error: ttsErrorMsg ? `Gemini TTS unavailable (${ttsErrorMsg}). Using browser speech fallback.` : '',
+      url: '',
+    })
+  }
+
   const handleListen = async () => {
     const expId = aiState.data?.explanation_id
     if (!expId) return
 
+    if (audioState.source === 'browser' && typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      if (audioState.status === 'paused') {
+        window.speechSynthesis.resume()
+        setAudioState((prev) => ({ ...prev, status: 'playing' }))
+        return
+      }
+      startBrowserSpeechFallback('')
+      return
+    }
+
     if (audioState.url && audioRef.current) {
-      audioRef.current.play()
+      await audioRef.current.play()
       setAudioState((prev) => ({ ...prev, status: 'playing', error: '' }))
       return
     }
@@ -114,34 +187,47 @@ export default function GeminiExplanationSection({
         setAudioState((prev) => ({
           ...prev,
           status: 'idle',
+          source: 'unavailable',
           error: 'Audio playback failed in browser.',
         }))
       }
       audioRef.current = audio
       await audio.play()
-      setAudioState({ loading: false, status: 'playing', error: '', url: objectUrl })
-    } catch (err) {
       setAudioState({
         loading: false,
-        status: 'idle',
-        error: err.message || 'Audio explanation is temporarily unavailable.',
-        url: '',
+        status: 'playing',
+        source: 'gemini',
+        error: '',
+        url: objectUrl,
       })
+    } catch (err) {
+      startBrowserSpeechFallback(err.message || 'Gemini TTS unavailable')
     }
   }
 
   const handlePause = () => {
+    if (audioState.source === 'browser' && typeof window !== 'undefined' && 'speechSynthesis' in window) {
+      window.speechSynthesis.pause()
+      setAudioState((prev) => ({ ...prev, status: 'paused' }))
+      return
+    }
     if (audioRef.current) {
       audioRef.current.pause()
       setAudioState((prev) => ({ ...prev, status: 'paused' }))
     }
   }
 
-  const handleStop = () => {
+  const handleReplay = async () => {
+    if (audioState.source === 'browser') {
+      startBrowserSpeechFallback('')
+      return
+    }
     if (audioRef.current) {
-      audioRef.current.pause()
       audioRef.current.currentTime = 0
-      setAudioState((prev) => ({ ...prev, status: 'idle' }))
+      await audioRef.current.play()
+      setAudioState((prev) => ({ ...prev, status: 'playing', error: '' }))
+    } else {
+      await handleListen()
     }
   }
 
@@ -226,7 +312,7 @@ export default function GeminiExplanationSection({
                     ? 'Loading Audio...'
                     : audioState.status === 'paused'
                       ? 'Resume'
-                      : 'Listen'}
+                      : 'Listen to Explanation'}
                 </button>
               ) : (
                 <button
@@ -239,16 +325,26 @@ export default function GeminiExplanationSection({
                 </button>
               )}
 
-              {(audioState.status === 'playing' || audioState.status === 'paused') && (
+              {(audioState.url || audioState.source === 'browser') && (
                 <button
                   type="button"
-                  onClick={handleStop}
-                  aria-label="Stop audio"
+                  onClick={handleReplay}
+                  aria-label="Replay audio"
                   className="inline-flex items-center gap-1 rounded-md border border-[#263449] bg-[#111C30] px-2 py-1 text-[11px] font-medium text-[#94A3B8] hover:text-[#F1F5F9]"
                 >
-                  <Square className="h-3 w-3" />
-                  Stop
+                  <RotateCcw className="h-3 w-3" />
+                  Replay
                 </button>
+              )}
+
+              {audioState.source && (
+                <span className="rounded border border-[#263449] bg-[#111C30] px-2 py-0.5 text-[10px] font-medium text-[#94A3B8]">
+                  {audioState.source === 'gemini'
+                    ? 'Gemini TTS'
+                    : audioState.source === 'browser'
+                      ? 'Browser speech fallback'
+                      : 'Audio unavailable'}
+                </span>
               )}
             </div>
           )}
@@ -309,6 +405,19 @@ export default function GeminiExplanationSection({
             <div className="space-y-3 rounded-md border border-[#263449] bg-[#111C30] p-3.5">
               <p className="leading-relaxed text-[#F1F5F9]">{explanation.overall_explanation}</p>
 
+              {explanation.detected_indicators?.length > 0 && (
+                <div>
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-[#94A3B8]">
+                    Detected Indicators
+                  </p>
+                  <ul className="mt-1 list-disc space-y-1 pl-4 text-[11px] text-[#CBD5E1]">
+                    {explanation.detected_indicators.map((ind, idx) => (
+                      <li key={`${ind}-${idx}`}>{ind}</li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+
               {explanation.indicator_explanations?.length > 0 && (
                 <div className="space-y-2">
                   <p className="text-[11px] font-semibold uppercase tracking-wider text-[#94A3B8]">
@@ -344,6 +453,19 @@ export default function GeminiExplanationSection({
                       </p>
                     </div>
                   ))}
+                </div>
+              )}
+
+              {explanation.potential_risks?.length > 0 && (
+                <div>
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-[#94A3B8]">
+                    Potential Risks
+                  </p>
+                  <ul className="mt-1 list-disc space-y-1 pl-4 text-[11px] text-[#94A3B8]">
+                    {explanation.potential_risks.map((risk, idx) => (
+                      <li key={`${risk}-${idx}`}>{risk}</li>
+                    ))}
+                  </ul>
                 </div>
               )}
 

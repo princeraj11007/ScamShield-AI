@@ -11,3 +11,5 @@ class HealthResponse(BaseModel):
     version: str
     environment: str
     timestamp: str
+    gemini_configured: bool = False
+    gemini_status: str = "unavailable"

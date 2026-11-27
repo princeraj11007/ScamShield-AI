@@ -3,13 +3,17 @@
 from __future__ import annotations
 
 import io
+import logging
 import threading
 import time
 import wave
 from typing import Callable
 
 from google import genai
+from google.genai import errors as genai_errors
 from google.genai import types
+
+logger = logging.getLogger(__name__)
 
 from app.core.config import GeminiConfig, settings
 from app.schemas.explanations import GeminiExplanationPayload
@@ -103,6 +107,7 @@ def generate_explanation_audio(
     *,
     explanation_id: str,
     language: str,
+    voice_name: str | None = None,
     config: GeminiConfig | None = None,
     tts_caller_fn: Callable[..., bytes] | None = None,
 ) -> bytes:
@@ -118,7 +123,8 @@ def generate_explanation_audio(
     if not cfg.api_key:
         raise TtsUnavailableError("Audio explanation is unavailable because GEMINI_API_KEY is not configured.")
 
-    cache_key = (explanation_id, language)
+    resolved_voice = (voice_name or cfg.tts_voice).strip() or cfg.tts_voice
+    cache_key = (explanation_id, language, resolved_voice)
     now = time.monotonic()
     with _audio_lock:
         cached = _audio_cache.get(cache_key)
@@ -131,13 +137,22 @@ def generate_explanation_audio(
         raw_audio = invoke(
             api_key=cfg.api_key,
             model=cfg.tts_model,
-            voice_name=cfg.tts_voice,
+            voice_name=resolved_voice,
             timeout_seconds=cfg.timeout_seconds,
             script=script,
         )
     except TtsUnavailableError:
         raise
+    except genai_errors.APIError as exc:
+        code = getattr(exc, "code", None)
+        logger.warning("Gemini TTS error category=api_error model=%s code=%s", cfg.tts_model, code)
+        if code in {401, 403}:
+            raise TtsUnavailableError("Gemini API key is invalid or unauthorized for TTS.") from exc
+        if code == 429:
+            raise TtsUnavailableError("Gemini TTS quota or rate limit reached.") from exc
+        raise TtsUnavailableError("Gemini TTS audio service is temporarily unavailable.") from exc
     except Exception as exc:
+        logger.warning("Gemini TTS error category=%s model=%s", type(exc).__name__, cfg.tts_model)
         raise TtsUnavailableError("Audio explanation is temporarily unavailable.") from exc
 
     wav_bytes = raw_audio if raw_audio.startswith(b"RIFF") else _pcm_to_wav(raw_audio)

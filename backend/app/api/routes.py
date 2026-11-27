@@ -128,12 +128,15 @@ def _build_message_multi_exp(analysis) -> dict[str, LocalizedExplanationSchema]:
 @router.get("/health", response_model=HealthResponse, summary="Backend health check")
 def health_check() -> HealthResponse:
     """Return service status so the frontend can verify backend connectivity."""
+    gemini_info = settings.gemini.status_summary()
     return HealthResponse(
         status="ok",
         service=settings.app_name,
         version=settings.app_version,
         environment=settings.environment,
         timestamp=datetime.now(timezone.utc).isoformat(),
+        gemini_configured=bool(gemini_info["configured"]),
+        gemini_status=str(gemini_info["status"]),
     )
 
 
@@ -836,6 +839,7 @@ def generate_ai_explanation_audio(payload: GeminiAudioRequest) -> Response:
         wav_bytes = generate_explanation_audio(
             explanation_id=payload.explanation_id,
             language=payload.language,
+            voice_name=payload.voice_name,
         )
     except ExplanationNotFoundError as exc:
         raise HTTPException(
@@ -851,5 +855,10 @@ def generate_ai_explanation_audio(payload: GeminiAudioRequest) -> Response:
     return Response(
         content=wav_bytes,
         media_type="audio/wav",
-        headers={"Content-Disposition": 'inline; filename="scamshield-explanation.wav"'},
+        headers={
+            "Content-Disposition": 'inline; filename="scamshield-explanation.wav"',
+            "X-TTS-Provider": "Gemini TTS",
+            "X-TTS-Model": settings.gemini.tts_model,
+            "X-Audio-Format": "audio/wav",
+        },
     )

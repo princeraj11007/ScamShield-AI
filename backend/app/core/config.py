@@ -2,6 +2,24 @@
 
 import os
 from dataclasses import dataclass, field
+from pathlib import Path
+
+from dotenv import load_dotenv
+
+_BACKEND_ROOT = Path(__file__).resolve().parents[2]
+_BACKEND_ENV_PATH = _BACKEND_ROOT / ".env"
+if _BACKEND_ENV_PATH.is_file():
+    load_dotenv(_BACKEND_ENV_PATH, override=False)
+
+_GEMINI_API_KEY_PLACEHOLDER = "PASTE_YOUR_GOOGLE_AI_STUDIO_API_KEY_HERE"
+
+
+def _parse_gemini_api_key(raw_val: str | None) -> str:
+    """Return a cleaned Gemini API key, treating blank or placeholder values as unconfigured."""
+    cleaned = (raw_val or "").strip()
+    if not cleaned or cleaned == _GEMINI_API_KEY_PLACEHOLDER:
+        return ""
+    return cleaned
 
 
 def _parse_cors_origins(raw_origins: str) -> list[str]:
@@ -135,9 +153,12 @@ class MLConfig:
 class GeminiConfig:
     """Configuration for optional Google Gemini explanation and TTS audio services."""
 
-    api_key: str = field(default_factory=lambda: os.getenv("GEMINI_API_KEY", "").strip())
+    api_key: str = field(
+        default_factory=lambda: _parse_gemini_api_key(os.getenv("GEMINI_API_KEY", "")),
+        repr=False,
+    )
     text_model: str = field(
-        default_factory=lambda: os.getenv("GEMINI_TEXT_MODEL", "gemini-2.5-flash").strip()
+        default_factory=lambda: os.getenv("GEMINI_TEXT_MODEL", "gemini-3.8-flash").strip()
     )
     tts_model: str = field(
         default_factory=lambda: os.getenv("GEMINI_TTS_MODEL", "gemini-3.8-flash-lite-tts").strip()
@@ -146,7 +167,7 @@ class GeminiConfig:
         default_factory=lambda: os.getenv("GEMINI_TTS_VOICE", "Kore").strip()
     )
     timeout_seconds: float = field(
-        default_factory=lambda: float(os.getenv("GEMINI_TIMEOUT_SECONDS", "15.0"))
+        default_factory=lambda: float(os.getenv("GEMINI_TIMEOUT_SECONDS", "25.0"))
     )
     cache_ttl_seconds: int = field(
         default_factory=lambda: int(os.getenv("GEMINI_CACHE_TTL_SECONDS", "600"))
@@ -154,6 +175,25 @@ class GeminiConfig:
     max_requests_per_minute: int = field(
         default_factory=lambda: int(os.getenv("GEMINI_MAX_REQUESTS_PER_MINUTE", "30"))
     )
+
+    @property
+    def is_configured(self) -> bool:
+        """Return True only when a non-placeholder GEMINI_API_KEY is present."""
+        return bool(_parse_gemini_api_key(self.api_key))
+
+    def status_summary(self) -> dict[str, object]:
+        """Return a safe configuration check summary without exposing the API key."""
+        if self.is_configured:
+            return {
+                "configured": True,
+                "status": "configured",
+                "message": "GEMINI_API_KEY is configured.",
+            }
+        return {
+            "configured": False,
+            "status": "unavailable",
+            "message": "GEMINI_API_KEY is not configured; Gemini functionality is unavailable.",
+        }
 
 
 @dataclass(frozen=True)

@@ -239,3 +239,95 @@ def test_endpoints_and_scan_score_unchanged() -> None:
         json={"explanation_id": "nonexistent-id", "language": "en"},
     )
     assert audio_res.status_code == 404
+
+
+def test_invalid_api_key_and_rate_limit_error_categories() -> None:
+    """401/403 invalid key and 429 quota errors return clear safe messages without leaking keys."""
+    from google.genai import errors as genai_errors
+
+    clear_explanation_caches()
+    cfg = GeminiConfig(api_key="AIzaSyBadSecretKey000")
+
+    def raise_auth(**_kwargs):
+        raise genai_errors.ClientError(401, {"error": {"message": "API key not valid"}})
+
+    auth_res = generate_gemini_explanation(_sample_request("en"), config=cfg, caller_fn=raise_auth)
+    assert auth_res.available is False
+    assert "invalid or unauthorized" in (auth_res.error or "").lower()
+    assert "AIzaSyBadSecretKey000" not in (auth_res.error or "")
+
+    clear_explanation_caches()
+
+    def raise_quota(**_kwargs):
+        raise genai_errors.ClientError(429, {"error": {"message": "Quota exceeded"}})
+
+    quota_res = generate_gemini_explanation(_sample_request("en"), config=cfg, caller_fn=raise_quota)
+    assert quota_res.available is False
+    assert "quota or rate limit" in (quota_res.error or "").lower()
+
+
+def test_model_fallback_chain_on_503_unavailable(monkeypatch) -> None:
+    """When primary model returns 503 UNAVAILABLE, fallback model succeeds cleanly."""
+    from google.genai import errors as genai_errors
+    from app.services import gemini_explanation_service as ges
+
+    clear_explanation_caches()
+    cfg = GeminiConfig(api_key="test-fake-key", text_model="gemini-3.8-flash")
+    tried_models: list[str] = []
+
+    def fake_default_caller(**kwargs):
+        tried_models.append(kwargs["model"])
+        if kwargs["model"] == "gemini-3.8-flash":
+            raise genai_errors.ServerError(503, {"error": {"message": "High demand"}})
+        return _mock_valid_json("Fallback Model Explanation")
+
+    monkeypatch.setattr(ges, "_default_gemini_caller", fake_default_caller)
+    res = generate_gemini_explanation(_sample_request("en"), config=cfg)
+    assert res.available is True
+    assert res.model == "gemini-3.5-flash-lite"
+    assert tried_models == ["gemini-3.8-flash", "gemini-3.5-flash-lite"]
+    assert res.explanation is not None
+    assert res.explanation.title == "Fallback Model Explanation"
+
+
+def test_ocr_scan_evidence_and_audio_headers(monkeypatch) -> None:
+    """OCR scan evidence generates explanation and audio endpoint returns WAV + provider headers."""
+    clear_explanation_caches()
+    clear_audio_cache()
+
+    from app.services import gemini_explanation_service as ges
+    from app.services import gemini_tts_service as gts
+
+    monkeypatch.setattr(ges, "_default_gemini_caller", lambda **_k: _mock_valid_json("OCR Scam Link"))
+    monkeypatch.setattr(gts, "_default_tts_caller", lambda **_k: b"\x00\x01" * 100)
+
+    from app.api import routes as routes_mod
+    from app.core.config import Settings
+
+    monkeypatch.setenv("GEMINI_API_KEY", "test-fake-key")
+    monkeypatch.setattr(routes_mod, "settings", Settings())
+
+    ocr_req = GeminiExplanationRequest(
+        scan_type="message-image",
+        risk_level="Suspicious",
+        risk_score=45,
+        detected_indicators=["Look-Alike or Brand-Impersonation Domain"],
+        rule_explanations=["Look-Alike or Brand-Impersonation Domain (+30): Mimics brand."],
+        detected_urls=["http://paypa1-secure-login.com/verify"],
+        ocr_confidence=0.91,
+        language="en",
+    )
+    exp_res = client.post("/api/explanations/generate", json=ocr_req.model_dump())
+    assert exp_res.status_code == 200
+    exp_data = exp_res.json()
+    assert exp_data["available"] is True
+    assert exp_data["explanation_id"]
+
+    audio_res = client.post(
+        "/api/explanations/audio",
+        json={"explanation_id": exp_data["explanation_id"], "language": "en"},
+    )
+    assert audio_res.status_code == 200
+    assert audio_res.headers["content-type"].startswith("audio/wav")
+    assert audio_res.headers["x-tts-provider"] == "Gemini TTS"
+    assert audio_res.content.startswith(b"RIFF")

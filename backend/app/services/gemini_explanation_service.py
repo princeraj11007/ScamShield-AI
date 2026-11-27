@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 import threading
 import time
 import uuid
@@ -11,8 +12,12 @@ from collections import deque
 from typing import Any, Callable
 
 from google import genai
+from google.genai import errors as genai_errors
 from google.genai import types
 from pydantic import ValidationError
+
+logger = logging.getLogger(__name__)
+_FALLBACK_TEXT_MODELS: tuple[str, ...] = ("gemini-3.5-flash-lite", "gemini-3.1-flash-lite")
 
 from app.core.config import GeminiConfig, settings
 from app.schemas.explanations import (
@@ -211,45 +216,85 @@ def generate_gemini_explanation(
         f"<UNTRUSTED_SCAN_EVIDENCE>\n{evidence_json}\n</UNTRUSTED_SCAN_EVIDENCE>"
     )
 
+    candidate_models: list[str] = [cfg.text_model]
+    if caller_fn is None:
+        for fallback_model in _FALLBACK_TEXT_MODELS:
+            if fallback_model not in candidate_models:
+                candidate_models.append(fallback_model)
+
     invoke = caller_fn or _default_gemini_caller
-    try:
-        raw_json = invoke(
-            api_key=cfg.api_key,
-            model=cfg.text_model,
-            timeout_seconds=cfg.timeout_seconds,
-            system_instruction=_SYSTEM_INSTRUCTION,
-            user_prompt=user_prompt,
-        )
-        parsed = GeminiExplanationPayload.model_validate_json(raw_json)
-    except (TimeoutError, ConnectionError) as exc:
+    parsed: GeminiExplanationPayload | None = None
+    used_model = cfg.text_model
+    last_error_category = "unknown_error"
+    last_error_msg = "AI explanation is temporarily unavailable. Showing rule-based findings."
+
+    for model_name in candidate_models:
+        try:
+            raw_json = invoke(
+                api_key=cfg.api_key,
+                model=model_name,
+                timeout_seconds=cfg.timeout_seconds,
+                system_instruction=_SYSTEM_INSTRUCTION,
+                user_prompt=user_prompt,
+            )
+            parsed = GeminiExplanationPayload.model_validate_json(raw_json)
+            used_model = model_name
+            break
+        except (TimeoutError, ConnectionError) as exc:
+            last_error_category = "timeout"
+            last_error_msg = "AI explanation timed out. Rule-based findings remain available."
+            logger.warning("Gemini explanation error category=%s model=%s", last_error_category, model_name)
+            break
+        except genai_errors.APIError as exc:
+            code = getattr(exc, "code", None)
+            if code in {401, 403}:
+                last_error_category = "auth_error"
+                last_error_msg = "Gemini API key is invalid or unauthorized. Please check GEMINI_API_KEY."
+                logger.warning("Gemini explanation error category=%s model=%s code=%s", last_error_category, model_name, code)
+                break
+            if code == 429:
+                last_error_category = "rate_limit"
+                last_error_msg = "Gemini API quota or rate limit reached. Showing rule-based findings."
+                logger.warning("Gemini explanation error category=%s model=%s code=%s", last_error_category, model_name, code)
+                break
+            if code in {404, 503}:
+                last_error_category = "model_unavailable"
+                last_error_msg = "Gemini model is temporarily unavailable. Showing rule-based findings."
+                logger.warning("Gemini explanation error category=%s model=%s code=%s", last_error_category, model_name, code)
+                continue
+            last_error_category = "api_error"
+            last_error_msg = "AI explanation is temporarily unavailable. Showing rule-based findings."
+            logger.warning("Gemini explanation error category=%s model=%s code=%s", last_error_category, model_name, code)
+            break
+        except (ValidationError, ValueError, json.JSONDecodeError):
+            last_error_category = "validation_error"
+            last_error_msg = "AI explanation returned an invalid response format. Showing rule-based findings."
+            logger.warning("Gemini explanation error category=%s model=%s", last_error_category, model_name)
+            break
+        except Exception as exc:
+            exc_name = type(exc).__name__
+            if "Timeout" in exc_name:
+                last_error_category = "timeout"
+                last_error_msg = "AI explanation timed out. Rule-based findings remain available."
+            else:
+                last_error_category = "unexpected_error"
+                last_error_msg = "AI explanation is temporarily unavailable. Showing rule-based findings."
+            logger.warning("Gemini explanation error category=%s type=%s model=%s", last_error_category, exc_name, model_name)
+            break
+
+    if parsed is None:
         return GeminiExplanationResponse(
             success=True,
             available=False,
             language=req.language,
             fallback_explanations=fallback_rules,
-            error="AI explanation timed out. Rule-based findings remain available.",
-        )
-    except (ValidationError, ValueError, json.JSONDecodeError):
-        return GeminiExplanationResponse(
-            success=True,
-            available=False,
-            language=req.language,
-            fallback_explanations=fallback_rules,
-            error="AI explanation returned an invalid response format. Showing rule-based findings.",
-        )
-    except Exception:
-        return GeminiExplanationResponse(
-            success=True,
-            available=False,
-            language=req.language,
-            fallback_explanations=fallback_rules,
-            error="AI explanation is temporarily unavailable. Showing rule-based findings.",
+            error=last_error_msg,
         )
 
     explanation_id = uuid.uuid4().hex[:24]
     expires_at = time.monotonic() + cfg.cache_ttl_seconds
     with _cache_lock:
-        _explanation_cache[cache_key] = (expires_at, explanation_id, parsed, cfg.text_model)
+        _explanation_cache[cache_key] = (expires_at, explanation_id, parsed, used_model)
         _validated_by_id[explanation_id] = (expires_at, req.language, parsed)
 
     return GeminiExplanationResponse(
@@ -257,7 +302,7 @@ def generate_gemini_explanation(
         available=True,
         explanation_id=explanation_id,
         language=req.language,
-        model=cfg.text_model,
+        model=used_model,
         cached=False,
         explanation=parsed,
         fallback_explanations=fallback_rules,

@@ -71,3 +71,4 @@ class GeminiAudioRequest(BaseModel):
 
     explanation_id: str = Field(..., min_length=8, max_length=64)
     language: LanguageCode = "en"
+    voice_name: str | None = Field(default=None, max_length=32)

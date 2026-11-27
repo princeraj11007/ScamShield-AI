@@ -1,5 +1,6 @@
 """FastAPI entrypoint for ScamShield AI."""
 
+import logging
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Request
@@ -10,11 +11,14 @@ from app.api.routes import router as api_router
 from app.core.config import settings
 from app.db.database import init_db
 
+logger = logging.getLogger(__name__)
+
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
-    """Initialize SQLite tables on application startup."""
+    """Initialize SQLite tables and log safe config status on application startup."""
     init_db()
+    logger.info(str(settings.gemini.status_summary()["message"]))
     yield
 
 

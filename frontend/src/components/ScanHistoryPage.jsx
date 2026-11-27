@@ -178,7 +178,7 @@ export default function ScanHistoryPage({ onNavigate, onOpenReport, onToast }) {
         <div
           role="alertdialog"
           aria-label="Confirm clear all scan history"
-          className="flex flex-wrap items-center justify-between gap-3 rounded-[10px] border border-[#EF4444]/40 bg-[#1F1218] p-4"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#EF4444]/40 bg-[#1F1218] p-4"
         >
           <div className="flex items-start gap-2.5">
             <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0 text-[#EF4444]" />
@@ -196,7 +196,7 @@ export default function ScanHistoryPage({ onNavigate, onOpenReport, onToast }) {
               type="button"
               disabled={isClearingAll}
               onClick={() => setConfirmClearAll(false)}
-              className="rounded-lg border border-[#263449] bg-[#111C30] px-3 py-1.5 text-xs font-medium text-[#F1F5F9] hover:bg-[#172338]"
+              className="rounded-lg border border-[#1E293B] bg-[#111B2A] px-3 py-1.5 text-xs font-medium text-[#F1F5F9] hover:bg-[#172335]"
             >
               Cancel
             </button>
@@ -214,7 +214,7 @@ export default function ScanHistoryPage({ onNavigate, onOpenReport, onToast }) {
       )}
 
       {/* Search, Filters, Date Range, and Sort */}
-      <div className="grid gap-3 rounded-[10px] border border-[#263449] bg-[#111C30] p-4 sm:grid-cols-2 lg:grid-cols-6">
+      <div className="grid gap-3 rounded-xl border border-[#1E293B] bg-[#111B2A] p-4 sm:grid-cols-2 lg:grid-cols-6">
         <div className="relative lg:col-span-2">
           <Search className="pointer-events-none absolute top-2.5 left-3 h-3.5 w-3.5 text-[#94A3B8]" />
           <input
@@ -223,7 +223,7 @@ export default function ScanHistoryPage({ onNavigate, onOpenReport, onToast }) {
             onChange={(e) => handleFilterChange('search', e.target.value)}
             placeholder="Search by Scan ID, URL, or text..."
             aria-label="Search scan history"
-            className="w-full rounded-lg border border-[#263449] bg-[#0B1120] py-1.5 pr-3 pl-8 text-xs text-[#F1F5F9] placeholder-[#64748B] focus:border-[#3B82F6] focus:outline-none"
+            className="w-full rounded-lg border border-[#1E293B] bg-[#090D14] py-1.5 pr-3 pl-8 text-xs text-[#F1F5F9] placeholder-[#64748B] focus:border-[#38BDF8] focus:outline-none"
           />
         </div>
 
@@ -231,7 +231,7 @@ export default function ScanHistoryPage({ onNavigate, onOpenReport, onToast }) {
           aria-label="Filter by scan type"
           value={scanTypeFilter}
           onChange={(e) => handleFilterChange('scanType', e.target.value)}
-          className="rounded-lg border border-[#263449] bg-[#0B1120] px-3 py-1.5 text-xs text-[#F1F5F9] focus:border-[#3B82F6] focus:outline-none"
+          className="rounded-lg border border-[#1E293B] bg-[#090D14] px-3 py-1.5 text-xs text-[#F1F5F9] focus:border-[#38BDF8] focus:outline-none"
         >
           <option value="">All Scan Types</option>
           <option value="url">URL</option>
@@ -243,7 +243,7 @@ export default function ScanHistoryPage({ onNavigate, onOpenReport, onToast }) {
           aria-label="Filter by risk level"
           value={riskLevelFilter}
           onChange={(e) => handleFilterChange('riskLevel', e.target.value)}
-          className="rounded-lg border border-[#263449] bg-[#0B1120] px-3 py-1.5 text-xs text-[#F1F5F9] focus:border-[#3B82F6] focus:outline-none"
+          className="rounded-lg border border-[#1E293B] bg-[#090D14] px-3 py-1.5 text-xs text-[#F1F5F9] focus:border-[#38BDF8] focus:outline-none"
         >
           <option value="">All Classifications</option>
           <option value="Dangerous">Dangerous</option>
@@ -260,7 +260,7 @@ export default function ScanHistoryPage({ onNavigate, onOpenReport, onToast }) {
             aria-label="Filter from date"
             value={dateFrom}
             onChange={(e) => handleFilterChange('dateFrom', e.target.value)}
-            className="w-full rounded-lg border border-[#263449] bg-[#0B1120] px-2 py-1.5 text-xs text-[#F1F5F9] focus:border-[#3B82F6] focus:outline-none"
+            className="w-full rounded-lg border border-[#1E293B] bg-[#090D14] px-2 py-1.5 text-xs text-[#F1F5F9] focus:border-[#38BDF8] focus:outline-none"
           />
         </div>
 
@@ -270,14 +270,14 @@ export default function ScanHistoryPage({ onNavigate, onOpenReport, onToast }) {
             aria-label="Filter to date"
             value={dateTo}
             onChange={(e) => handleFilterChange('dateTo', e.target.value)}
-            className="w-full rounded-lg border border-[#263449] bg-[#0B1120] px-2 py-1.5 text-xs text-[#F1F5F9] focus:border-[#3B82F6] focus:outline-none"
+            className="w-full rounded-lg border border-[#1E293B] bg-[#090D14] px-2 py-1.5 text-xs text-[#F1F5F9] focus:border-[#38BDF8] focus:outline-none"
           />
           <ArrowUpDown className="h-3.5 w-3.5 shrink-0 text-[#94A3B8]" />
           <select
             aria-label="Sort scan history"
             value={sortBy}
             onChange={(e) => handleFilterChange('sortBy', e.target.value)}
-            className="w-full rounded-lg border border-[#263449] bg-[#0B1120] px-2 py-1.5 text-xs text-[#F1F5F9] focus:border-[#3B82F6] focus:outline-none"
+            className="w-full rounded-lg border border-[#1E293B] bg-[#090D14] px-2 py-1.5 text-xs text-[#F1F5F9] focus:border-[#38BDF8] focus:outline-none"
           >
             <option value="date_desc">Newest First</option>
             <option value="date_asc">Oldest First</option>
@@ -290,7 +290,7 @@ export default function ScanHistoryPage({ onNavigate, onOpenReport, onToast }) {
       {error && (
         <div
           role="alert"
-          className="flex items-center gap-2.5 rounded-[10px] border border-[#EF4444]/40 bg-[#1F1218] p-3.5 text-xs text-[#FCA5A5]"
+          className="flex items-center gap-2.5 rounded-xl border border-[#EF4444]/40 bg-[#1F1218] p-3.5 text-xs text-[#FCA5A5]"
         >
           <AlertTriangle className="h-4 w-4 shrink-0 text-[#EF4444]" />
           <span>{error}</span>
@@ -309,7 +309,7 @@ export default function ScanHistoryPage({ onNavigate, onOpenReport, onToast }) {
               <button
                 type="button"
                 onClick={() => onNavigate('overview')}
-                className="rounded-lg bg-[#3B82F6] px-4 py-2 text-xs font-semibold text-white hover:bg-[#2563EB]"
+                className="rounded-lg bg-[#38BDF8] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0EA5E9]"
               >
                 Go to Scanner
               </button>
@@ -319,10 +319,10 @@ export default function ScanHistoryPage({ onNavigate, onOpenReport, onToast }) {
       ) : (
         <>
           {/* Desktop Data Table */}
-          <div className="hidden overflow-hidden rounded-[10px] border border-[#263449] bg-[#111C30] md:block">
+          <div className="hidden overflow-hidden rounded-xl border border-[#1E293B] bg-[#111B2A] md:block">
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead className="border-b border-[#263449] bg-[#0F172A] text-[11px] font-semibold uppercase tracking-wider text-[#94A3B8]">
+                <thead className="border-b border-[#1E293B] bg-[#0F1623] text-[11px] font-semibold uppercase tracking-wider text-[#94A3B8]">
                   <tr>
                     <th className="px-4 py-3">ID</th>
                     <th className="px-4 py-3">Type</th>
@@ -333,21 +333,21 @@ export default function ScanHistoryPage({ onNavigate, onOpenReport, onToast }) {
                     <th className="px-4 py-3 text-right">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-[#263449]/70">
+                <tbody className="divide-y divide-[#1E293B]/70">
                   {items.map((item) => (
                     <tr
                       key={item.id}
-                      className="transition-colors duration-150 hover:bg-[#172338]/70"
+                      className="transition-colors duration-150 hover:bg-[#172335]/70"
                     >
                       <td className="px-4 py-3 font-mono text-[#94A3B8]">#{item.id}</td>
                       <td className="px-4 py-3">
                         <span className="inline-flex items-center gap-1.5 font-medium text-[#F1F5F9]">
                           {item.scan_type === 'url' ? (
-                            <Link2 className="h-3.5 w-3.5 text-[#3B82F6]" />
+                            <Link2 className="h-3.5 w-3.5 text-[#38BDF8]" />
                           ) : item.scan_type === 'message-image' ? (
-                            <ImageIcon className="h-3.5 w-3.5 text-[#3B82F6]" />
+                            <ImageIcon className="h-3.5 w-3.5 text-[#38BDF8]" />
                           ) : (
-                            <MessageSquareWarning className="h-3.5 w-3.5 text-[#3B82F6]" />
+                            <MessageSquareWarning className="h-3.5 w-3.5 text-[#38BDF8]" />
                           )}
                           {item.scan_type === 'url'
                             ? 'URL'
@@ -373,7 +373,7 @@ export default function ScanHistoryPage({ onNavigate, onOpenReport, onToast }) {
                           <button
                             type="button"
                             onClick={() => onOpenReport?.(item.id)}
-                            className="inline-flex items-center gap-1 rounded-md border border-[#3B82F6]/35 bg-[#3B82F6]/12 px-2.5 py-1 text-[11px] font-semibold text-[#93C5FD] transition-colors duration-150 hover:bg-[#3B82F6]/20"
+                            className="inline-flex items-center gap-1 rounded-md border border-[#38BDF8]/35 bg-[#38BDF8]/12 px-2.5 py-1 text-[11px] font-semibold text-[#7DD3FC] transition-colors duration-150 hover:bg-[#38BDF8]/20"
                           >
                             <FileText className="h-3 w-3" />
                             Open Report
@@ -383,7 +383,7 @@ export default function ScanHistoryPage({ onNavigate, onOpenReport, onToast }) {
                             onClick={() => handleQuickExport(item.id, 'pdf')}
                             title="Download PDF Report"
                             aria-label={`Export PDF for scan ${item.id}`}
-                            className="inline-flex items-center rounded-md border border-[#263449] bg-[#172338] p-1.5 text-[#94A3B8] transition-colors duration-150 hover:text-[#F1F5F9]"
+                            className="inline-flex items-center rounded-md border border-[#1E293B] bg-[#172335] p-1.5 text-[#94A3B8] transition-colors duration-150 hover:text-[#F1F5F9]"
                           >
                             <Download className="h-3 w-3" />
                           </button>
@@ -415,7 +415,7 @@ export default function ScanHistoryPage({ onNavigate, onOpenReport, onToast }) {
             {items.map((item) => (
               <article
                 key={item.id}
-                className="rounded-[10px] border border-[#263449] bg-[#111C30] p-4 text-xs"
+                className="rounded-xl border border-[#1E293B] bg-[#111B2A] p-4 text-xs"
               >
                 <div className="flex items-center justify-between gap-2">
                   <span className="font-mono text-[#94A3B8]">
@@ -435,11 +435,11 @@ export default function ScanHistoryPage({ onNavigate, onOpenReport, onToast }) {
                   <span>Score: {item.risk_score}/100</span>
                   <span>{formatDateTime(item.created_at)}</span>
                 </div>
-                <div className="mt-3 flex items-center gap-2 border-t border-[#263449] pt-3">
+                <div className="mt-3 flex items-center gap-2 border-t border-[#1E293B] pt-3">
                   <button
                     type="button"
                     onClick={() => onOpenReport?.(item.id)}
-                    className="inline-flex flex-1 items-center justify-center gap-1 rounded-md border border-[#3B82F6]/35 bg-[#3B82F6]/12 py-1.5 font-semibold text-[#93C5FD]"
+                    className="inline-flex flex-1 items-center justify-center gap-1 rounded-md border border-[#38BDF8]/35 bg-[#38BDF8]/12 py-1.5 font-semibold text-[#7DD3FC]"
                   >
                     <FileText className="h-3.5 w-3.5" />
                     Open Report
@@ -468,7 +468,7 @@ export default function ScanHistoryPage({ onNavigate, onOpenReport, onToast }) {
                 type="button"
                 disabled={offset === 0}
                 onClick={() => setOffset(Math.max(0, offset - PAGE_SIZE))}
-                className="inline-flex items-center gap-1 rounded-lg border border-[#263449] bg-[#111C30] px-3 py-1.5 font-medium text-[#F1F5F9] transition-colors duration-150 hover:border-[#3B82F6]/50 disabled:opacity-40"
+                className="inline-flex items-center gap-1 rounded-lg border border-[#1E293B] bg-[#111B2A] px-3 py-1.5 font-medium text-[#F1F5F9] transition-colors duration-150 hover:border-[#38BDF8]/50 disabled:opacity-40"
               >
                 <ChevronLeft className="h-3.5 w-3.5" />
                 Previous
@@ -477,7 +477,7 @@ export default function ScanHistoryPage({ onNavigate, onOpenReport, onToast }) {
                 type="button"
                 disabled={offset + PAGE_SIZE >= total}
                 onClick={() => setOffset(offset + PAGE_SIZE)}
-                className="inline-flex items-center gap-1 rounded-lg border border-[#263449] bg-[#111C30] px-3 py-1.5 font-medium text-[#F1F5F9] transition-colors duration-150 hover:border-[#3B82F6]/50 disabled:opacity-40"
+                className="inline-flex items-center gap-1 rounded-lg border border-[#1E293B] bg-[#111B2A] px-3 py-1.5 font-medium text-[#F1F5F9] transition-colors duration-150 hover:border-[#38BDF8]/50 disabled:opacity-40"
               >
                 Next
                 <ChevronRight className="h-3.5 w-3.5" />

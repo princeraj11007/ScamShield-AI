@@ -46,6 +46,7 @@ class GeminiExplanationRequest(BaseModel):
     inspection_note: str = ""
     ocr_confidence: float | None = Field(default=None, ge=0.0, le=1.0)
     language: LanguageCode = "en"
+    api_key: str | None = Field(default=None, max_length=256)
 
 
 class GeminiExplanationResponse(BaseModel):
@@ -72,3 +73,4 @@ class GeminiAudioRequest(BaseModel):
     explanation_id: str = Field(..., min_length=8, max_length=64)
     language: LanguageCode = "en"
     voice_name: str | None = Field(default=None, max_length=32)
+    api_key: str | None = Field(default=None, max_length=256)

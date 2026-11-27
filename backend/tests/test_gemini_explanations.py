@@ -331,3 +331,36 @@ def test_ocr_scan_evidence_and_audio_headers(monkeypatch) -> None:
     assert audio_res.headers["content-type"].startswith("audio/wav")
     assert audio_res.headers["x-tts-provider"] == "Gemini TTS"
     assert audio_res.content.startswith(b"RIFF")
+
+
+def test_per_request_api_key_override_works_without_env_key() -> None:
+    """User-supplied api_key in request works even when env GEMINI_API_KEY is empty."""
+    clear_explanation_caches()
+    clear_audio_cache()
+    empty_cfg = GeminiConfig(api_key="", text_model="gemini-2.5-flash")
+    seen_keys: list[str] = []
+
+    def fake_caller(**kwargs) -> str:
+        seen_keys.append(kwargs["api_key"])
+        return _mock_valid_json("User Key Explanation")
+
+    req = _sample_request("en").model_copy(update={"api_key": "AIza-user-supplied-key"})
+    res = generate_gemini_explanation(req, config=empty_cfg, caller_fn=fake_caller)
+    assert res.available is True
+    assert res.explanation is not None
+    assert res.explanation.title == "User Key Explanation"
+    assert seen_keys == ["AIza-user-supplied-key"]
+
+    def fake_tts(**kwargs) -> bytes:
+        seen_keys.append(kwargs["api_key"])
+        return b"\x00\x01" * 50
+
+    wav = generate_explanation_audio(
+        explanation_id=res.explanation_id or "",
+        language="en",
+        api_key="AIza-user-supplied-key",
+        config=empty_cfg,
+        tts_caller_fn=fake_tts,
+    )
+    assert wav.startswith(b"RIFF")
+    assert seen_keys == ["AIza-user-supplied-key", "AIza-user-supplied-key"]

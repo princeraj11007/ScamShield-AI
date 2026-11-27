@@ -351,6 +351,22 @@ export async function fetchAnalytics({
  * Request an evidence-based Gemini explanation via POST /api/explanations/generate.
  */
 export async function generateAiExplanation(scanResult, language = 'en') {
+  const payload = {
+    scan_type: scanResult.scanType || 'url',
+    risk_level: scanResult.riskLevel || 'Inspection unavailable',
+    risk_score: scanResult.riskScore ?? null,
+    detected_indicators: scanResult.detectedIndicators || [],
+    rule_explanations: scanResult.ruleExplanations || [],
+    ml_analysis: scanResult.mlAnalysis || null,
+    detected_urls: scanResult.detectedUrls || [],
+    reputation_status: scanResult.reputationStatus || 'Check unavailable',
+    domain_intelligence: scanResult.domainIntelligence || null,
+    inspection_status: scanResult.inspectionStatus || 'Check unavailable',
+    inspection_note: scanResult.inspectionNote || '',
+    ocr_confidence: scanResult.ocrConfidence ?? null,
+    language,
+  }
+
   return requestJson(
     `${API_BASE_URL}/api/explanations/generate`,
     {
@@ -359,21 +375,7 @@ export async function generateAiExplanation(scanResult, language = 'en') {
         'Content-Type': 'application/json',
         Accept: 'application/json',
       },
-      body: JSON.stringify({
-        scan_type: scanResult.scanType || 'url',
-        risk_level: scanResult.riskLevel || 'Inspection unavailable',
-        risk_score: scanResult.riskScore ?? null,
-        detected_indicators: scanResult.detectedIndicators || [],
-        rule_explanations: scanResult.ruleExplanations || [],
-        ml_analysis: scanResult.mlAnalysis || null,
-        detected_urls: scanResult.detectedUrls || [],
-        reputation_status: scanResult.reputationStatus || 'Check unavailable',
-        domain_intelligence: scanResult.domainIntelligence || null,
-        inspection_status: scanResult.inspectionStatus || 'Check unavailable',
-        inspection_note: scanResult.inspectionNote || '',
-        ocr_confidence: scanResult.ocrConfidence ?? null,
-        language,
-      }),
+      body: JSON.stringify(payload),
     },
     'Failed to generate AI explanation',
   )
@@ -383,6 +385,11 @@ export async function generateAiExplanation(scanResult, language = 'en') {
  * Request Gemini TTS WAV audio for a server-validated explanation_id.
  */
 export async function generateAiAudio(explanationId, language = 'en') {
+  const payload = {
+    explanation_id: explanationId,
+    language,
+  }
+
   let response
   try {
     response = await fetch(`${API_BASE_URL}/api/explanations/audio`, {
@@ -391,10 +398,7 @@ export async function generateAiAudio(explanationId, language = 'en') {
         'Content-Type': 'application/json',
         Accept: 'audio/wav',
       },
-      body: JSON.stringify({
-        explanation_id: explanationId,
-        language,
-      }),
+      body: JSON.stringify(payload),
     })
   } catch {
     throw new Error('Unable to connect to the backend audio service.')

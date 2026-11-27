@@ -9,20 +9,15 @@ import {
   Upload,
   Image as ImageIcon,
   X,
-  ClipboardPaste,
-  Shield,
+  ShieldCheck,
 } from 'lucide-react'
-
-const SAMPLE_URL = 'http://paypa1-secure-login.com/verify'
-const SAMPLE_MESSAGE =
-  'Hello! Please check your updated delivery schedule at http://bit.ly/verify-now'
 
 const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp']
 const ALLOWED_IMAGE_EXTS = ['.jpg', '.jpeg', '.png', '.webp']
 const MAX_IMAGE_BYTES = 5 * 1024 * 1024
 
 /**
- * Refined dark-mode ScannerPanel supporting URL, Message, and Image OCR scanning.
+ * Minimal, focused cybersecurity scanner workspace supporting URL, Message, and Screenshot OCR.
  */
 export default function ScannerPanel({
   activeMode,
@@ -36,8 +31,6 @@ export default function ScannerPanel({
   onRemoveImage,
   validationError,
   onValidationError,
-  inspectWebsite = false,
-  onToggleInspectWebsite,
   isScanning = false,
   onScan,
   onClear,
@@ -53,25 +46,6 @@ export default function ScannerPanel({
   const handleSubmit = (event) => {
     event.preventDefault()
     onScan()
-  }
-
-  const handlePasteUrl = async () => {
-    try {
-      const clipText = await navigator.clipboard.readText()
-      if (clipText) {
-        onInputChange(clipText.trim())
-      }
-    } catch {
-      onValidationError?.('Clipboard access denied — please paste with Ctrl+V.')
-    }
-  }
-
-  const handleLoadSample = () => {
-    if (!isUrlMode) {
-      if (selectedImage) onRemoveImage?.()
-      setMessageInputTab('text')
-    }
-    onInputChange(isUrlMode ? SAMPLE_URL : SAMPLE_MESSAGE)
   }
 
   const validateAndAcceptFile = (file) => {
@@ -111,50 +85,68 @@ export default function ScannerPanel({
   }
 
   return (
-    <div className="rounded-[10px] border border-[#263449] bg-[#111C30] p-5 sm:p-6">
-      {showModeTabs && (
-        <div
-          role="tablist"
-          aria-label="Scanner modes"
-          className="mb-5 grid grid-cols-2 gap-1.5 rounded-lg border border-[#263449] bg-[#0B1120] p-1"
-        >
-          <button
-            type="button"
-            role="tab"
-            aria-selected={isUrlMode}
-            disabled={isScanning}
-            onClick={() => onModeChange('url')}
-            className={`flex items-center justify-center gap-2 rounded-md px-3 py-2 text-xs font-semibold transition-colors duration-150 ${
-              isUrlMode
-                ? 'bg-[#3B82F6] text-white'
-                : 'text-[#94A3B8] hover:bg-[#172338] hover:text-[#F1F5F9]'
-            }`}
-          >
-            <Link2 className="h-3.5 w-3.5" />
-            URL Scanner
-          </button>
-
-          <button
-            type="button"
-            role="tab"
-            aria-selected={!isUrlMode}
-            disabled={isScanning}
-            onClick={() => onModeChange('message')}
-            className={`flex items-center justify-center gap-2 rounded-md px-3 py-2 text-xs font-semibold transition-colors duration-150 ${
-              !isUrlMode
-                ? 'bg-[#3B82F6] text-white'
-                : 'text-[#94A3B8] hover:bg-[#172338] hover:text-[#F1F5F9]'
-            }`}
-          >
-            <MessageSquareWarning className="h-3.5 w-3.5" />
-            Message Scanner
-          </button>
+    <section
+      aria-label="Threat Scanner"
+      className="rounded-xl border border-[#1E293B] bg-[#111B2A] p-6 sm:p-7"
+    >
+      {/* Top Bar: Workspace label + Segmented Mode Switcher */}
+      <div className="mb-6 flex flex-col gap-4 border-b border-[#1E293B] pb-5 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h2 className="text-lg font-bold tracking-tight text-[#F1F5F9]">
+            Threat Analysis Workspace
+          </h2>
+          <p className="mt-1 text-xs font-medium text-[#94A3B8]">
+            {isUrlMode
+              ? 'Submit a URL to inspect domain reputation, redirects, and phishing signals.'
+              : 'Analyze suspicious emails, SMS messages, or screenshots for embedded threats.'}
+          </p>
         </div>
-      )}
 
+        {showModeTabs && (
+          <div
+            role="tablist"
+            aria-label="Scanner mode"
+            className="inline-grid grid-cols-2 rounded-lg border border-[#1E293B] bg-[#090D14] p-1 sm:shrink-0"
+          >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={isUrlMode}
+              disabled={isScanning}
+              onClick={() => onModeChange('url')}
+              className={`inline-flex items-center justify-center gap-1.5 rounded-md px-3.5 py-1.5 text-xs font-medium transition-all duration-150 ${
+                isUrlMode
+                  ? 'bg-[#172335] text-[#38BDF8] ring-1 ring-[#38BDF8]/30'
+                  : 'text-[#94A3B8] hover:text-[#F1F5F9]'
+              }`}
+            >
+              <Link2 className="h-3.5 w-3.5" />
+              URL Scanner
+            </button>
+
+            <button
+              type="button"
+              role="tab"
+              aria-selected={!isUrlMode}
+              disabled={isScanning}
+              onClick={() => onModeChange('message')}
+              className={`inline-flex items-center justify-center gap-1.5 rounded-md px-3.5 py-1.5 text-xs font-medium transition-all duration-150 ${
+                !isUrlMode
+                  ? 'bg-[#172335] text-[#38BDF8] ring-1 ring-[#38BDF8]/30'
+                  : 'text-[#94A3B8] hover:text-[#F1F5F9]'
+              }`}
+            >
+              <MessageSquareWarning className="h-3.5 w-3.5" />
+              Message Scanner
+            </button>
+          </div>
+        )}
+      </div>
+
+      {/* Sub-toggle for Message Scanner: Text vs Screenshot OCR */}
       {!isUrlMode && (
-        <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-          <div className="inline-flex rounded-lg border border-[#263449] bg-[#0B1120] p-1 text-xs">
+        <div className="mb-4 flex items-center justify-between gap-2">
+          <div className="inline-flex rounded-lg border border-[#1E293B] bg-[#090D14] p-1 text-xs">
             <button
               type="button"
               disabled={isScanning}
@@ -162,90 +154,71 @@ export default function ScannerPanel({
                 setMessageInputTab('text')
                 if (selectedImage) onRemoveImage?.()
               }}
-              className={`rounded-md px-3 py-1.5 font-medium transition-colors duration-150 ${
+              className={`rounded-md px-3 py-1 font-medium transition-colors duration-150 ${
                 messageInputTab === 'text'
-                  ? 'bg-[#172338] text-[#F1F5F9] ring-1 ring-[#263449]'
+                  ? 'bg-[#172335] text-[#F1F5F9] ring-1 ring-[#1E293B]'
                   : 'text-[#94A3B8] hover:text-[#F1F5F9]'
               }`}
             >
-              Typed Message
+              Message Text
             </button>
             <button
               type="button"
               disabled={isScanning}
               onClick={() => setMessageInputTab('image')}
-              className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 font-medium transition-colors duration-150 ${
+              className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1 font-medium transition-colors duration-150 ${
                 messageInputTab === 'image'
-                  ? 'bg-[#172338] text-[#F1F5F9] ring-1 ring-[#263449]'
+                  ? 'bg-[#172335] text-[#F1F5F9] ring-1 ring-[#1E293B]'
                   : 'text-[#94A3B8] hover:text-[#F1F5F9]'
               }`}
             >
-              <ImageIcon className="h-3.5 w-3.5" />
-              Screenshot / Image OCR
+              <ImageIcon className="h-3.5 w-3.5 text-[#818CF8]" />
+              Screenshot OCR
             </button>
           </div>
-
-          <button
-            type="button"
-            onClick={handleLoadSample}
-            className="text-xs font-semibold text-[#3B82F6] transition-colors duration-150 hover:text-[#60A5FA]"
-          >
-            Load example
-          </button>
         </div>
       )}
 
       <form onSubmit={handleSubmit} noValidate>
         {isUrlMode ? (
           <div>
-            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
-              <label htmlFor="scanner-input" className="text-xs font-semibold text-[#F1F5F9]">
-                Target URL
-              </label>
-              <div className="flex items-center gap-3">
-                <button
-                  type="button"
-                  onClick={handlePasteUrl}
-                  className="inline-flex items-center gap-1 text-xs font-medium text-[#94A3B8] transition-colors duration-150 hover:text-[#F1F5F9]"
-                >
-                  <ClipboardPaste className="h-3.5 w-3.5" />
-                  Paste URL
-                </button>
-                <button
-                  type="button"
-                  onClick={handleLoadSample}
-                  className="text-xs font-semibold text-[#3B82F6] transition-colors duration-150 hover:text-[#60A5FA]"
-                >
-                  Load example
-                </button>
-              </div>
+            <label
+              htmlFor="scanner-input"
+              className="mb-2 block text-xs font-medium text-[#94A3B8]"
+            >
+              Target URL
+            </label>
+            <div className="relative">
+              <Link2 className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#64748B]" />
+              <input
+                id="scanner-input"
+                type="text"
+                maxLength={maxLength}
+                value={inputValue}
+                disabled={isScanning}
+                onChange={(e) => onInputChange(e.target.value)}
+                placeholder="Enter a URL to analyze (e.g., https://example.com/login)"
+                className="w-full rounded-lg border border-[#1E293B] bg-[#090D14] py-3 pr-4 pl-10 font-mono text-sm text-[#F1F5F9] placeholder-[#64748B] transition-colors duration-150 focus:border-[#38BDF8] focus:outline-none disabled:opacity-60"
+              />
             </div>
-
-            <input
-              id="scanner-input"
-              type="text"
-              maxLength={maxLength}
-              value={inputValue}
-              disabled={isScanning}
-              onChange={(e) => onInputChange(e.target.value)}
-              placeholder="https://example.com/login"
-              className="w-full rounded-lg border border-[#263449] bg-[#0B1120] px-4 py-3 font-mono text-sm text-[#F1F5F9] placeholder-[#64748B] transition-colors duration-150 focus:border-[#3B82F6] focus:outline-none disabled:opacity-60"
-            />
           </div>
         ) : messageInputTab === 'text' && !selectedImage ? (
           <div>
-            <label htmlFor="scanner-input" className="mb-2 block text-xs font-semibold text-[#F1F5F9]">
-              Message Content (URL-First Analysis)
+            <label
+              htmlFor="scanner-input"
+              className="mb-2 block text-xs font-medium text-[#94A3B8]"
+            >
+              Message, Email, or SMS Content
             </label>
             <textarea
               id="scanner-input"
-              rows={4}
+              rows={5}
               maxLength={maxLength}
               value={inputValue}
               disabled={isScanning}
               onChange={(e) => onInputChange(e.target.value)}
-              placeholder="Paste SMS, email, or chat message containing a link to inspect..."
-              className="w-full resize-y rounded-lg border border-[#263449] bg-[#0B1120] px-4 py-3 text-sm text-[#F1F5F9] placeholder-[#64748B] transition-colors duration-150 focus:border-[#3B82F6] focus:outline-none disabled:opacity-60"
+              placeholder="Paste suspicious messages, emails, or SMS content to inspect for phishing links and social engineering indicators..."
+              className="w-full resize-y rounded-lg border border-[#1E293B] bg-[#090D14] px-4 py-3 text-sm text-[#F1F5F9] placeholder-[#64748B] transition-colors duration-150 focus:border-[#38BDF8] focus:outline-none disabled:opacity-60"
             />
           </div>
         ) : (
@@ -258,26 +231,28 @@ export default function ScannerPanel({
                 }}
                 onDragLeave={() => setIsDragging(false)}
                 onDrop={handleDrop}
-                className={`flex flex-col items-center justify-center rounded-lg border-2 border-dashed px-4 py-7 text-center transition-colors duration-150 ${
+                className={`flex flex-col items-center justify-center rounded-lg border border-dashed px-4 py-8 text-center transition-colors duration-150 ${
                   isDragging
-                    ? 'border-[#3B82F6] bg-[#3B82F6]/10'
-                    : 'border-[#263449] bg-[#0B1120] hover:border-[#3B82F6]/50'
+                    ? 'border-[#38BDF8] bg-[#38BDF8]/8'
+                    : 'border-[#1E293B] bg-[#090D14] hover:border-[#38BDF8]/40'
                 }`}
               >
-                <Upload className="h-6 w-6 text-[#3B82F6]" />
-                <p className="mt-2 text-xs text-[#F1F5F9]">
+                <div className="flex h-10 w-10 items-center justify-center rounded-lg border border-[#1E293B] bg-[#111B2A] text-[#38BDF8]">
+                  <Upload className="h-5 w-5" />
+                </div>
+                <p className="mt-3 text-xs text-[#F1F5F9]">
                   Drag &amp; drop a screenshot (JPG, PNG, WEBP — max 5 MB), or{' '}
                   <button
                     type="button"
                     disabled={isScanning}
                     onClick={() => fileInputRef.current?.click()}
-                    className="font-semibold text-[#3B82F6] underline underline-offset-2 hover:text-[#60A5FA]"
+                    className="font-semibold text-[#38BDF8] underline underline-offset-2 transition-colors hover:text-[#7DD3FC]"
                   >
                     browse files
                   </button>
                 </p>
-                <p className="mt-1 text-[11px] text-[#94A3B8]">
-                  Local OCR extracts text and inspects any URLs found inside the image.
+                <p className="mt-1 text-[11px] text-[#64748B]">
+                  Extracts text locally via OCR and inspects any URLs found inside the image.
                 </p>
                 <input
                   ref={fileInputRef}
@@ -289,17 +264,17 @@ export default function ScannerPanel({
                 />
               </div>
             ) : (
-              <div className="flex flex-col gap-3 rounded-lg border border-[#263449] bg-[#0B1120] p-3.5 sm:flex-row sm:items-center">
+              <div className="flex flex-col gap-3 rounded-lg border border-[#1E293B] bg-[#090D14] p-3.5 sm:flex-row sm:items-center">
                 {imagePreviewUrl && (
                   <img
                     src={imagePreviewUrl}
                     alt="Uploaded screenshot preview"
-                    className="h-24 w-36 shrink-0 rounded-md border border-[#263449] bg-[#111C30] object-contain"
+                    className="h-24 w-36 shrink-0 rounded-md border border-[#1E293B] bg-[#111B2A] object-contain"
                   />
                 )}
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2 text-xs font-semibold text-[#F1F5F9]">
-                    <ImageIcon className="h-4 w-4 shrink-0 text-[#3B82F6]" />
+                    <ImageIcon className="h-4 w-4 shrink-0 text-[#38BDF8]" />
                     <span className="truncate">{selectedImage.name}</span>
                   </div>
                   <p className="mt-1 text-[11px] text-[#94A3B8]">
@@ -310,7 +285,7 @@ export default function ScannerPanel({
                       type="button"
                       disabled={isScanning}
                       onClick={() => fileInputRef.current?.click()}
-                      className="rounded-md border border-[#263449] bg-[#172338] px-2.5 py-1 text-[11px] font-medium text-[#F1F5F9] transition-colors duration-150 hover:border-[#3B82F6]/50"
+                      className="rounded-md border border-[#1E293B] bg-[#172335] px-2.5 py-1 text-[11px] font-medium text-[#F1F5F9] transition-colors duration-150 hover:border-[#38BDF8]/40"
                     >
                       Replace
                     </button>
@@ -318,7 +293,7 @@ export default function ScannerPanel({
                       type="button"
                       disabled={isScanning}
                       onClick={onRemoveImage}
-                      className="inline-flex items-center gap-1 rounded-md border border-[#EF4444]/35 bg-[#EF4444]/12 px-2.5 py-1 text-[11px] font-medium text-[#FCA5A5] transition-colors duration-150 hover:bg-[#EF4444]/20"
+                      className="inline-flex items-center gap-1 rounded-md border border-[#EF4444]/30 bg-[#EF4444]/10 px-2.5 py-1 text-[11px] font-medium text-[#FCA5A5] transition-colors duration-150 hover:bg-[#EF4444]/20"
                     >
                       <X className="h-3 w-3" />
                       Remove
@@ -339,58 +314,38 @@ export default function ScannerPanel({
         )}
 
         {/* Validation error & character counter */}
-        <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+        <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
           {validationError ? (
             <span className="inline-flex items-center gap-1.5 font-medium text-[#FCA5A5]">
               <AlertCircle className="h-3.5 w-3.5 text-[#EF4444]" />
               {validationError}
             </span>
           ) : (
-            <span className="text-[11px] text-[#94A3B8]">
+            <span className="inline-flex items-center gap-1.5 text-[11px] text-[#64748B]">
+              <ShieldCheck className="h-3.5 w-3.5 text-[#64748B]" />
               {isUrlMode
-                ? 'URL-text inspection by default; links are never executed or clicked.'
-                : 'Ordinary message wording does not affect URL-based risk scores.'}
+                ? 'Static read-only analysis — submitted links are never visited or executed.'
+                : 'Extracts embedded links and evaluates phishing & social engineering signals.'}
             </span>
           )}
           {(isUrlMode || (messageInputTab === 'text' && !selectedImage)) && (
-            <span className="text-[11px] text-[#94A3B8]">
+            <span className="font-mono text-[11px] text-[#64748B]">
               {inputValue.length} / {maxLength}
             </span>
           )}
         </div>
 
-        {/* Isolated Website Inspection Toggle */}
-        <label className="mt-3.5 flex cursor-pointer items-start gap-2.5 rounded-lg border border-[#263449] bg-[#0B1120] p-3 text-xs text-[#94A3B8] transition-colors duration-150 hover:border-[#3B82F6]/40">
-          <input
-            type="checkbox"
-            checked={inspectWebsite}
-            disabled={isScanning}
-            onChange={(e) => onToggleInspectWebsite?.(e.target.checked)}
-            className="mt-0.5 h-4 w-4 rounded border-[#263449] bg-[#172338] text-[#3B82F6] focus:ring-[#3B82F6]"
-          />
-          <span className="flex-1">
-            <span className="inline-flex items-center gap-1.5 font-semibold text-[#F1F5F9]">
-              <Shield className="h-3.5 w-3.5 text-[#3B82F6]" />
-              Enable Isolated Read-Only Website Inspection
-            </span>
-            <span className="mt-0.5 block text-[11px] text-[#94A3B8]">
-              Inspects HTML scripts, pixels, cookies, and forms in an SSRF-protected sandbox
-              (blocks private IPs, localhost, metadata endpoints, and downloads).
-            </span>
-          </span>
-        </label>
-
         {/* Actions */}
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-[#1E293B] pt-4">
           <button
             type="submit"
             disabled={isScanning}
-            className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#3B82F6] px-5 py-2.5 text-sm font-semibold text-white transition-colors duration-150 hover:bg-[#2563EB] disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
+            className="inline-flex w-full items-center justify-center gap-2 rounded-lg bg-[#38BDF8] px-5 py-2.5 text-sm font-semibold text-[#090D14] transition-all duration-150 hover:bg-[#7DD3FC] disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
           >
             {isScanning ? (
               <>
                 <Loader2 className="h-4 w-4 animate-spin" />
-                {selectedImage && !isUrlMode ? 'Running OCR & Scanning...' : 'Scanning...'}
+                {selectedImage && !isUrlMode ? 'Running OCR & Analyzing...' : 'Analyzing...'}
               </>
             ) : (
               <>
@@ -398,8 +353,8 @@ export default function ScannerPanel({
                 {isUrlMode
                   ? 'Scan URL'
                   : selectedImage
-                    ? 'Extract & Scan Image'
-                    : 'Scan Message'}
+                    ? 'Extract & Analyze Image'
+                    : 'Analyze Message'}
               </>
             )}
           </button>
@@ -409,7 +364,7 @@ export default function ScannerPanel({
               type="button"
               disabled={isScanning}
               onClick={onClear}
-              className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-[#263449] bg-[#172338] px-3.5 py-2 text-xs font-medium text-[#F1F5F9] transition-colors duration-150 hover:border-[#3B82F6]/40 disabled:opacity-60"
+              className="inline-flex items-center justify-center gap-1.5 rounded-lg border border-[#1E293B] bg-[#172335] px-3.5 py-2 text-xs font-medium text-[#94A3B8] transition-colors duration-150 hover:border-[#38BDF8]/30 hover:text-[#F1F5F9] disabled:opacity-60"
             >
               <Trash2 className="h-3.5 w-3.5" />
               Clear
@@ -417,6 +372,6 @@ export default function ScannerPanel({
           )}
         </div>
       </form>
-    </div>
+    </section>
   )
 }

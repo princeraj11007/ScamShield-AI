@@ -237,16 +237,16 @@ export default function GeminiExplanationSection({
   return (
     <section
       aria-label="AI Explanation Assistant"
-      className="rounded-lg border border-[#263449] bg-[#0B1120] p-4"
+      className="rounded-lg border border-[#1E293B] bg-[#090D14] p-4"
     >
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
-          <Sparkles className="h-4 w-4 text-[#3B82F6]" />
-          <h3 className="text-xs font-semibold uppercase tracking-wider text-[#F1F5F9]">
+          <Sparkles className="h-4 w-4 text-[#818CF8]" />
+          <h3 className="text-[11px] font-semibold uppercase tracking-wider text-[#94A3B8]">
             Why is this flagged?
           </h3>
-          <span className="rounded border border-[#3B82F6]/35 bg-[#3B82F6]/12 px-2 py-0.5 text-[10px] font-semibold text-[#93C5FD]">
-            AI-Generated Explanation
+          <span className="rounded border border-[#818CF8]/30 bg-[#818CF8]/10 px-2 py-0.5 text-[10px] font-semibold text-[#A5B4FC]">
+            AI Explanation
           </span>
         </div>
 
@@ -255,7 +255,7 @@ export default function GeminiExplanationSection({
           <div
             role="group"
             aria-label="AI explanation language"
-            className="inline-flex items-center rounded-md border border-[#263449] bg-[#111C30] p-0.5"
+            className="inline-flex items-center rounded-md border border-[#1E293B] bg-[#111B2A] p-0.5"
           >
             {LANG_OPTIONS.map((opt) => (
               <button
@@ -264,7 +264,7 @@ export default function GeminiExplanationSection({
                 onClick={() => handleLanguageSwitch(opt.id)}
                 className={`rounded px-2 py-0.5 text-[11px] font-medium transition-colors duration-150 ${
                   selectedLang === opt.id
-                    ? 'bg-[#3B82F6] text-white'
+                    ? 'bg-[#172335] text-[#38BDF8]'
                     : 'text-[#94A3B8] hover:text-[#F1F5F9]'
                 }`}
               >
@@ -277,7 +277,7 @@ export default function GeminiExplanationSection({
             type="button"
             disabled={aiState.loading}
             onClick={() => handleGenerate(selectedLang)}
-            className="inline-flex items-center gap-1.5 rounded-md bg-[#3B82F6] px-3 py-1 text-[11px] font-semibold text-white transition-colors duration-150 hover:bg-[#2563EB] disabled:opacity-60"
+            className="inline-flex items-center gap-1.5 rounded-md border border-[#818CF8]/35 bg-[#818CF8]/15 px-3 py-1 text-[11px] font-semibold text-[#C7D2FE] transition-colors duration-150 hover:bg-[#818CF8]/25 disabled:opacity-60"
           >
             {aiState.loading ? (
               <>
@@ -299,14 +299,14 @@ export default function GeminiExplanationSection({
                   type="button"
                   disabled={audioState.loading}
                   onClick={handleListen}
-                  className="inline-flex items-center gap-1 rounded-md border border-[#263449] bg-[#172338] px-2.5 py-1 text-[11px] font-semibold text-[#F1F5F9] transition-colors duration-150 hover:border-[#3B82F6]/50 disabled:opacity-60"
+                  className="inline-flex items-center gap-1 rounded-md border border-[#1E293B] bg-[#172335] px-2.5 py-1 text-[11px] font-semibold text-[#F1F5F9] transition-colors duration-150 hover:border-[#38BDF8]/50 disabled:opacity-60"
                 >
                   {audioState.loading ? (
                     <Loader2 className="h-3 w-3 animate-spin" />
                   ) : audioState.status === 'paused' ? (
-                    <Play className="h-3 w-3 text-[#3B82F6]" />
+                    <Play className="h-3 w-3 text-[#38BDF8]" />
                   ) : (
-                    <Volume2 className="h-3 w-3 text-[#3B82F6]" />
+                    <Volume2 className="h-3 w-3 text-[#38BDF8]" />
                   )}
                   {audioState.loading
                     ? 'Loading Audio...'
@@ -318,7 +318,7 @@ export default function GeminiExplanationSection({
                 <button
                   type="button"
                   onClick={handlePause}
-                  className="inline-flex items-center gap-1 rounded-md border border-[#3B82F6]/40 bg-[#3B82F6]/15 px-2.5 py-1 text-[11px] font-semibold text-[#93C5FD]"
+                  className="inline-flex items-center gap-1 rounded-md border border-[#38BDF8]/40 bg-[#38BDF8]/15 px-2.5 py-1 text-[11px] font-semibold text-[#7DD3FC]"
                 >
                   <Pause className="h-3 w-3" />
                   Pause
@@ -330,7 +330,7 @@ export default function GeminiExplanationSection({
                   type="button"
                   onClick={handleReplay}
                   aria-label="Replay audio"
-                  className="inline-flex items-center gap-1 rounded-md border border-[#263449] bg-[#111C30] px-2 py-1 text-[11px] font-medium text-[#94A3B8] hover:text-[#F1F5F9]"
+                  className="inline-flex items-center gap-1 rounded-md border border-[#1E293B] bg-[#111B2A] px-2 py-1 text-[11px] font-medium text-[#94A3B8] hover:text-[#F1F5F9]"
                 >
                   <RotateCcw className="h-3 w-3" />
                   Replay
@@ -338,7 +338,7 @@ export default function GeminiExplanationSection({
               )}
 
               {audioState.source && (
-                <span className="rounded border border-[#263449] bg-[#111C30] px-2 py-0.5 text-[10px] font-medium text-[#94A3B8]">
+                <span className="rounded border border-[#1E293B] bg-[#111B2A] px-2 py-0.5 text-[10px] font-medium text-[#94A3B8]">
                   {audioState.source === 'gemini'
                     ? 'Gemini TTS'
                     : audioState.source === 'browser'
@@ -361,7 +361,7 @@ export default function GeminiExplanationSection({
 
       {/* Unavailable / Fallback / Error State */}
       {(aiState.error || (aiState.data && !aiState.data.available)) && (
-        <div className="mt-3 rounded-md border border-[#263449] bg-[#111C30] p-3 text-xs text-[#94A3B8]">
+        <div className="mt-3 rounded-md border border-[#1E293B] bg-[#111B2A] p-3 text-xs text-[#94A3B8]">
           <p className="flex items-center gap-1.5 font-medium text-[#FCD34D]">
             <Info className="h-3.5 w-3.5 shrink-0 text-[#F59E0B]" />
             {aiState.error || aiState.data?.error || 'AI explanation is temporarily unavailable.'}
@@ -379,7 +379,7 @@ export default function GeminiExplanationSection({
       {/* Validated Gemini Explanation */}
       {isAvailable && (
         <div className="mt-3 space-y-3 text-xs">
-          <div className="rounded-md border border-[#263449] bg-[#111C30] p-3.5">
+          <div className="rounded-md border border-[#1E293B] bg-[#111B2A] p-3.5">
             <p className="font-semibold text-[#F1F5F9]">{explanation.title}</p>
             <p className="mt-1 leading-relaxed text-[#94A3B8]">{explanation.short_summary}</p>
           </div>
@@ -388,7 +388,7 @@ export default function GeminiExplanationSection({
             type="button"
             onClick={() => setExpanded((v) => !v)}
             aria-expanded={expanded}
-            className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#3B82F6] hover:text-[#60A5FA]"
+            className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#38BDF8] hover:text-[#7DD3FC]"
           >
             {expanded ? (
               <>
@@ -402,7 +402,7 @@ export default function GeminiExplanationSection({
           </button>
 
           {expanded && (
-            <div className="space-y-3 rounded-md border border-[#263449] bg-[#111C30] p-3.5">
+            <div className="space-y-3 rounded-md border border-[#1E293B] bg-[#111B2A] p-3.5">
               <p className="leading-relaxed text-[#F1F5F9]">{explanation.overall_explanation}</p>
 
               {explanation.detected_indicators?.length > 0 && (
@@ -426,7 +426,7 @@ export default function GeminiExplanationSection({
                   {explanation.indicator_explanations.map((item, idx) => (
                     <div
                       key={`${item.indicator}-${idx}`}
-                      className="rounded border border-[#263449] bg-[#0B1120] p-2.5"
+                      className="rounded border border-[#1E293B] bg-[#090D14] p-2.5"
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="font-semibold text-[#F1F5F9]">{item.indicator}</span>

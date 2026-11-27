@@ -1,15 +1,11 @@
 import { useCallback, useEffect, useState } from 'react'
-import LandingPage from './components/LandingPage.jsx'
 import Sidebar from './components/Sidebar.jsx'
 import TopHeader from './components/TopHeader.jsx'
 import OverviewPage from './components/OverviewPage.jsx'
-import ScannerPanel from './components/ScannerPanel.jsx'
-import DetectionResultCard from './components/DetectionResultCard.jsx'
 import ScanHistoryPage from './components/ScanHistoryPage.jsx'
 import AnalyticsPage from './components/AnalyticsPage.jsx'
 import ReportsPage from './components/ReportsPage.jsx'
 import SettingsPage from './components/SettingsPage.jsx'
-import HelpResourcesPage from './components/HelpResourcesPage.jsx'
 import { ToastBanner } from './components/ui/StatusPrimitives.jsx'
 import {
   API_BASE_URL,
@@ -37,13 +33,12 @@ function loadPreferences() {
 }
 
 /**
- * Root commercial SaaS shell for ScamShield AI.
+ * Root cybersecurity workspace shell for ScamShield AI.
  */
 export default function App() {
   const [preferences, setPreferences] = useState(loadPreferences)
-  const [showLanding, setShowLanding] = useState(true)
   const [activePage, setActivePage] = useState('overview')
-  const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
+  const [sidebarOpen, setSidebarOpen] = useState(false)
   const [selectedReportId, setSelectedReportId] = useState(null)
   const [toast, setToast] = useState(null)
 
@@ -52,9 +47,6 @@ export default function App() {
   const [selectedImage, setSelectedImage] = useState(null)
   const [imagePreviewUrl, setImagePreviewUrl] = useState('')
   const [validationError, setValidationError] = useState('')
-  const [inspectWebsite, setInspectWebsite] = useState(
-    () => loadPreferences().defaultInspectWebsite,
-  )
   const [isScanning, setIsScanning] = useState(false)
   const [apiError, setApiError] = useState('')
   const [scanResult, setScanResult] = useState(null)
@@ -83,9 +75,6 @@ export default function App() {
       } catch {
         // Ignore storage quota errors
       }
-      if ('defaultInspectWebsite' in patch) {
-        setInspectWebsite(Boolean(patch.defaultInspectWebsite))
-      }
       return next
     })
     showToast({ type: 'success', message: 'Settings saved.' })
@@ -93,7 +82,6 @@ export default function App() {
 
   const resetPreferences = () => {
     setPreferences(DEFAULT_PREFS)
-    setInspectWebsite(DEFAULT_PREFS.defaultInspectWebsite)
     try {
       localStorage.removeItem(PREFS_STORAGE_KEY)
     } catch {
@@ -149,21 +137,7 @@ export default function App() {
 
   const handleNavigate = (pageId) => {
     if (isScanning) return
-    setShowLanding(false)
     setActivePage(pageId)
-    if (pageId === 'url-scanner' && activeMode !== 'url') {
-      setActiveMode('url')
-      setInputValue('')
-      clearSelectedImage()
-      setValidationError('')
-      setApiError('')
-    } else if (pageId === 'message-scanner' && activeMode !== 'message') {
-      setActiveMode('message')
-      setInputValue('')
-      clearSelectedImage()
-      setValidationError('')
-      setApiError('')
-    }
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
@@ -206,7 +180,10 @@ export default function App() {
       setIsScanning(true)
       setScanResult(null)
       try {
-        const result = await scanMessageImage(selectedImage, inspectWebsite)
+        const result = await scanMessageImage(
+          selectedImage,
+          preferences.defaultInspectWebsite,
+        )
         setScanResult(result)
       } catch (err) {
         setApiError(
@@ -245,8 +222,8 @@ export default function App() {
     try {
       const result =
         activeMode === 'url'
-          ? await scanUrl(trimmed, inspectWebsite)
-          : await scanMessage(trimmed, inspectWebsite)
+          ? await scanUrl(trimmed, preferences.defaultInspectWebsite)
+          : await scanMessage(trimmed, preferences.defaultInspectWebsite)
       setScanResult(result)
     } catch (err) {
       setApiError(
@@ -266,15 +243,6 @@ export default function App() {
     setScanResult(null)
   }
 
-  if (showLanding) {
-    return (
-      <LandingPage
-        onStartScanning={() => handleNavigate('overview')}
-        onNavigateConsole={(pageId) => handleNavigate(pageId)}
-      />
-    )
-  }
-
   const scannerProps = {
     activeMode,
     onModeChange: handleModeChange,
@@ -286,63 +254,12 @@ export default function App() {
     onRemoveImage: clearSelectedImage,
     validationError,
     onValidationError: setValidationError,
-    inspectWebsite,
-    onToggleInspectWebsite: setInspectWebsite,
     isScanning,
     onScan: handleScan,
     onClear: handleClear,
   }
 
   const renderPage = () => {
-    if (activePage === 'url-scanner') {
-      return (
-        <div className="space-y-6">
-          <div>
-            <h2 className="text-lg font-bold text-[#F1F5F9] sm:text-xl">URL Scanner</h2>
-            <p className="mt-0.5 text-xs text-[#94A3B8]">
-              Inspect URLs for phishing, look-alike domains, redirects, trackers, and file indicators.
-            </p>
-          </div>
-          <ScannerPanel {...scannerProps} activeMode="url" showModeTabs={false} />
-          <DetectionResultCard
-            scanResult={scanResult}
-            isScanning={isScanning}
-            apiError={apiError}
-            activeMode="url"
-            defaultLanguage={preferences.defaultLanguage}
-            defaultExpandTechnical={preferences.defaultExpandTechnical}
-            onOpenReport={handleOpenReport}
-            onToast={showToast}
-          />
-        </div>
-      )
-    }
-
-    if (activePage === 'message-scanner') {
-      return (
-        <div className="space-y-6">
-          <div>
-            <h2 className="text-lg font-bold text-[#F1F5F9] sm:text-xl">Message Scanner</h2>
-            <p className="mt-0.5 text-xs text-[#94A3B8]">
-              URL-first message inspection with screenshot OCR extraction and URL risk analysis.
-            </p>
-          </div>
-          <ScannerPanel {...scannerProps} activeMode="message" showModeTabs={false} />
-          <DetectionResultCard
-            scanResult={scanResult}
-            isScanning={isScanning}
-            apiError={apiError}
-            activeMode="message"
-            defaultLanguage={preferences.defaultLanguage}
-            defaultExpandTechnical={preferences.defaultExpandTechnical}
-            onReviewExtractedText={handleReviewExtractedText}
-            onOpenReport={handleOpenReport}
-            onToast={showToast}
-          />
-        </div>
-      )
-    }
-
     if (activePage === 'history') {
       return (
         <ScanHistoryPage
@@ -380,10 +297,6 @@ export default function App() {
       )
     }
 
-    if (activePage === 'help') {
-      return <HelpResourcesPage />
-    }
-
     return (
       <OverviewPage
         scannerProps={scannerProps}
@@ -401,35 +314,32 @@ export default function App() {
   }
 
   return (
-    <div className="flex min-h-screen bg-[#0B1120] text-[#F1F5F9]">
+    <div className="flex min-h-screen flex-col bg-[#090D14] text-[#F1F5F9]">
       <Sidebar
         activePage={activePage}
         onNavigate={handleNavigate}
-        onGoHome={() => setShowLanding(true)}
-        mobileOpen={mobileMenuOpen}
-        onCloseMobile={() => setMobileMenuOpen(false)}
+        onGoHome={() => handleNavigate('overview')}
+        isOpen={sidebarOpen}
+        onClose={() => setSidebarOpen(false)}
       />
 
-      <div className="flex min-w-0 flex-1 flex-col">
-        <TopHeader
-          activePage={activePage}
-          healthState={healthState}
-          onRefreshHealth={() => checkBackendHealth()}
-          onOpenMobileMenu={() => setMobileMenuOpen(true)}
-          onGoHome={() => setShowLanding(true)}
-        />
+      <TopHeader
+        activePage={activePage}
+        isMenuOpen={sidebarOpen}
+        onToggleMenu={() => setSidebarOpen((v) => !v)}
+        onGoHome={() => handleNavigate('overview')}
+      />
 
-        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6">
-          {renderPage()}
-        </main>
+      <main className="mx-auto w-full max-w-7xl flex-1 px-5 py-8 sm:px-8">
+        {renderPage()}
+      </main>
 
-        <footer className="border-t border-[#263449] bg-[#0F172A] px-4 py-4 text-[11px] text-[#94A3B8] sm:px-6">
-          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2">
-            <span>ScamShield AI — Defensive URL &amp; Message Inspection</span>
-            <span>API: {API_BASE_URL}</span>
-          </div>
-        </footer>
-      </div>
+      <footer className="border-t border-[#1E293B] bg-[#0B111B] px-4 py-3.5 text-[11px] text-[#64748B] sm:px-6">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2">
+          <span>ScamShield AI — Defensive Scam &amp; Phishing Detection</span>
+          <span className="font-mono">API: {API_BASE_URL || 'Local Proxy (/api)'}</span>
+        </div>
+      </footer>
 
       <ToastBanner toast={toast} onDismiss={() => setToast(null)} />
     </div>

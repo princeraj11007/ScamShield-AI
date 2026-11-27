@@ -15,7 +15,7 @@ from google.genai import types
 
 logger = logging.getLogger(__name__)
 
-from app.core.config import GeminiConfig, settings
+from app.core.config import GeminiConfig, _parse_gemini_api_key, settings
 from app.schemas.explanations import GeminiExplanationPayload
 from app.services.gemini_explanation_service import get_validated_explanation
 
@@ -108,6 +108,7 @@ def generate_explanation_audio(
     explanation_id: str,
     language: str,
     voice_name: str | None = None,
+    api_key: str | None = None,
     config: GeminiConfig | None = None,
     tts_caller_fn: Callable[..., bytes] | None = None,
 ) -> bytes:
@@ -120,7 +121,8 @@ def generate_explanation_audio(
 
     _stored_lang, payload = validated
     cfg = config or settings.gemini
-    if not cfg.api_key:
+    resolved_api_key = _parse_gemini_api_key(api_key) or cfg.api_key
+    if not resolved_api_key:
         raise TtsUnavailableError("Audio explanation is unavailable because GEMINI_API_KEY is not configured.")
 
     resolved_voice = (voice_name or cfg.tts_voice).strip() or cfg.tts_voice
@@ -135,7 +137,7 @@ def generate_explanation_audio(
     invoke = tts_caller_fn or _default_tts_caller
     try:
         raw_audio = invoke(
-            api_key=cfg.api_key,
+            api_key=resolved_api_key,
             model=cfg.tts_model,
             voice_name=resolved_voice,
             timeout_seconds=cfg.timeout_seconds,

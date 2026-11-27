@@ -19,7 +19,7 @@ from pydantic import ValidationError
 logger = logging.getLogger(__name__)
 _FALLBACK_TEXT_MODELS: tuple[str, ...] = ("gemini-3.5-flash-lite", "gemini-3.1-flash-lite")
 
-from app.core.config import GeminiConfig, settings
+from app.core.config import GeminiConfig, _parse_gemini_api_key, settings
 from app.schemas.explanations import (
     GeminiExplanationPayload,
     GeminiExplanationRequest,
@@ -168,9 +168,10 @@ def generate_gemini_explanation(
 ) -> GeminiExplanationResponse:
     """Generate and validate an evidence-based Gemini explanation with caching & fallback."""
     cfg = config or settings.gemini
+    resolved_api_key = _parse_gemini_api_key(req.api_key) or cfg.api_key
     fallback_rules = [redact_sensitive_text(r)[0] for r in req.rule_explanations]
 
-    if not cfg.api_key:
+    if not resolved_api_key:
         return GeminiExplanationResponse(
             success=True,
             available=False,
@@ -231,7 +232,7 @@ def generate_gemini_explanation(
     for model_name in candidate_models:
         try:
             raw_json = invoke(
-                api_key=cfg.api_key,
+                api_key=resolved_api_key,
                 model=model_name,
                 timeout_seconds=cfg.timeout_seconds,
                 system_instruction=_SYSTEM_INSTRUCTION,

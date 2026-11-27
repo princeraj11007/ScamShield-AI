@@ -67,7 +67,7 @@ export default function AnalyticsPage({ onNavigate }) {
           <button
             type="button"
             onClick={() => onNavigate('history')}
-            className="rounded-lg border border-[#263449] bg-[#111C30] px-3 py-1.5 text-xs font-medium text-[#F1F5F9] transition-colors duration-150 hover:border-[#3B82F6]/50"
+            className="rounded-lg border border-[#1E293B] bg-[#111B2A] px-3 py-1.5 text-xs font-medium text-[#F1F5F9] transition-colors duration-150 hover:border-[#38BDF8]/50"
           >
             Open Scan History →
           </button>
@@ -75,7 +75,7 @@ export default function AnalyticsPage({ onNavigate }) {
             type="button"
             onClick={loadAnalytics}
             disabled={isLoading}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-[#3B82F6]/35 bg-[#3B82F6]/12 px-3 py-1.5 text-xs font-semibold text-[#93C5FD] transition-colors duration-150 hover:bg-[#3B82F6]/20 disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-[#38BDF8]/35 bg-[#38BDF8]/12 px-3 py-1.5 text-xs font-semibold text-[#7DD3FC] transition-colors duration-150 hover:bg-[#38BDF8]/20 disabled:opacity-50"
           >
             <RefreshCw className={`h-3.5 w-3.5 ${isLoading ? 'animate-spin' : ''}`} />
             Refresh
@@ -84,12 +84,12 @@ export default function AnalyticsPage({ onNavigate }) {
       </div>
 
       {/* Filters */}
-      <div className="grid gap-3 rounded-[10px] border border-[#263449] bg-[#111C30] p-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-3 rounded-xl border border-[#1E293B] bg-[#111B2A] p-4 sm:grid-cols-2 lg:grid-cols-4">
         <select
           aria-label="Analytics filter by scan type"
           value={scanType}
           onChange={(e) => setScanType(e.target.value)}
-          className="rounded-lg border border-[#263449] bg-[#0B1120] px-3 py-1.5 text-xs text-[#F1F5F9] focus:border-[#3B82F6] focus:outline-none"
+          className="rounded-lg border border-[#1E293B] bg-[#090D14] px-3 py-1.5 text-xs text-[#F1F5F9] focus:border-[#38BDF8] focus:outline-none"
         >
           <option value="">All Scan Types</option>
           <option value="url">URL</option>
@@ -101,7 +101,7 @@ export default function AnalyticsPage({ onNavigate }) {
           aria-label="Analytics filter by classification"
           value={riskLevel}
           onChange={(e) => setRiskLevel(e.target.value)}
-          className="rounded-lg border border-[#263449] bg-[#0B1120] px-3 py-1.5 text-xs text-[#F1F5F9] focus:border-[#3B82F6] focus:outline-none"
+          className="rounded-lg border border-[#1E293B] bg-[#090D14] px-3 py-1.5 text-xs text-[#F1F5F9] focus:border-[#38BDF8] focus:outline-none"
         >
           <option value="">All Classifications</option>
           <option value="Dangerous">Dangerous</option>
@@ -118,7 +118,7 @@ export default function AnalyticsPage({ onNavigate }) {
             aria-label="Analytics start date"
             value={dateFrom}
             onChange={(e) => setDateFrom(e.target.value)}
-            className="w-full rounded-lg border border-[#263449] bg-[#0B1120] px-2.5 py-1.5 text-xs text-[#F1F5F9] focus:border-[#3B82F6] focus:outline-none"
+            className="w-full rounded-lg border border-[#1E293B] bg-[#090D14] px-2.5 py-1.5 text-xs text-[#F1F5F9] focus:border-[#38BDF8] focus:outline-none"
           />
         </div>
 
@@ -129,7 +129,7 @@ export default function AnalyticsPage({ onNavigate }) {
             aria-label="Analytics end date"
             value={dateTo}
             onChange={(e) => setDateTo(e.target.value)}
-            className="w-full rounded-lg border border-[#263449] bg-[#0B1120] px-2.5 py-1.5 text-xs text-[#F1F5F9] focus:border-[#3B82F6] focus:outline-none"
+            className="w-full rounded-lg border border-[#1E293B] bg-[#090D14] px-2.5 py-1.5 text-xs text-[#F1F5F9] focus:border-[#38BDF8] focus:outline-none"
           />
         </div>
       </div>
@@ -137,7 +137,7 @@ export default function AnalyticsPage({ onNavigate }) {
       {error && (
         <div
           role="alert"
-          className="flex items-center gap-2.5 rounded-[10px] border border-[#EF4444]/40 bg-[#1F1218] p-3.5 text-xs text-[#FCA5A5]"
+          className="flex items-center gap-2.5 rounded-xl border border-[#EF4444]/40 bg-[#1F1218] p-3.5 text-xs text-[#FCA5A5]"
         >
           <AlertTriangle className="h-4 w-4 shrink-0 text-[#EF4444]" />
           <span>{error}</span>
@@ -155,7 +155,7 @@ export default function AnalyticsPage({ onNavigate }) {
             <button
               type="button"
               onClick={() => onNavigate('overview')}
-              className="rounded-lg bg-[#3B82F6] px-4 py-2 text-xs font-semibold text-white hover:bg-[#2563EB]"
+              className="rounded-lg bg-[#38BDF8] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0EA5E9]"
             >
               Go to Scanner
             </button>
@@ -165,10 +165,10 @@ export default function AnalyticsPage({ onNavigate }) {
         <>
           {/* KPI Cards */}
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            <div className="rounded-[10px] border border-[#263449] bg-[#111C30] p-4">
+            <div className="rounded-xl border border-[#1E293B] bg-[#111B2A] p-4">
               <div className="flex items-center justify-between text-xs font-medium text-[#94A3B8]">
                 <span>Total Scans</span>
-                <BarChart3 className="h-4 w-4 text-[#3B82F6]" />
+                <BarChart3 className="h-4 w-4 text-[#38BDF8]" />
               </div>
               <p className="mt-2 text-2xl font-bold text-[#F1F5F9]">{analytics.total_scans}</p>
               <p className="mt-1 text-[11px] text-[#94A3B8]">
@@ -176,10 +176,10 @@ export default function AnalyticsPage({ onNavigate }) {
               </p>
             </div>
 
-            <div className="rounded-[10px] border border-[#263449] bg-[#111C30] p-4">
+            <div className="rounded-xl border border-[#1E293B] bg-[#111B2A] p-4">
               <div className="flex items-center justify-between text-xs font-medium text-[#94A3B8]">
                 <span>URL Scans</span>
-                <Link2 className="h-4 w-4 text-[#3B82F6]" />
+                <Link2 className="h-4 w-4 text-[#38BDF8]" />
               </div>
               <p className="mt-2 text-2xl font-bold text-[#F1F5F9]">{analytics.url_scans}</p>
               <p className="mt-1 text-[11px] text-[#94A3B8]">
@@ -187,10 +187,10 @@ export default function AnalyticsPage({ onNavigate }) {
               </p>
             </div>
 
-            <div className="rounded-[10px] border border-[#263449] bg-[#111C30] p-4">
+            <div className="rounded-xl border border-[#1E293B] bg-[#111B2A] p-4">
               <div className="flex items-center justify-between text-xs font-medium text-[#94A3B8]">
                 <span>Message &amp; OCR Scans</span>
-                <MessageSquareWarning className="h-4 w-4 text-[#3B82F6]" />
+                <MessageSquareWarning className="h-4 w-4 text-[#38BDF8]" />
               </div>
               <p className="mt-2 text-2xl font-bold text-[#F1F5F9]">{analytics.message_scans}</p>
               <p className="mt-1 text-[11px] text-[#94A3B8]">
@@ -198,7 +198,7 @@ export default function AnalyticsPage({ onNavigate }) {
               </p>
             </div>
 
-            <div className="rounded-[10px] border border-[#263449] bg-[#111C30] p-4">
+            <div className="rounded-xl border border-[#1E293B] bg-[#111B2A] p-4">
               <div className="flex items-center justify-between text-xs font-medium text-[#94A3B8]">
                 <span>Flagged Rate</span>
                 <ShieldAlert className="h-4 w-4 text-[#F59E0B]" />
@@ -212,7 +212,7 @@ export default function AnalyticsPage({ onNavigate }) {
 
           {/* Classification & Risk Distribution */}
           <div className="grid gap-4 lg:grid-cols-2">
-            <div className="rounded-[10px] border border-[#263449] bg-[#111C30] p-5">
+            <div className="rounded-xl border border-[#1E293B] bg-[#111B2A] p-5">
               <h3 className="text-xs font-semibold uppercase tracking-wider text-[#F1F5F9]">
                 Classification Breakdown
               </h3>
@@ -236,12 +236,12 @@ export default function AnalyticsPage({ onNavigate }) {
                   {
                     label: 'No Strong Indicators',
                     count: analytics.classifications.no_strong_indicators,
-                    color: 'text-[#93C5FD] border-[#3B82F6]/35 bg-[#3B82F6]/12',
+                    color: 'text-[#7DD3FC] border-[#38BDF8]/35 bg-[#38BDF8]/12',
                   },
                   {
                     label: 'Inspection Unavailable',
                     count: analytics.classifications.inspection_unavailable,
-                    color: 'text-[#94A3B8] border-[#263449] bg-[#172338]',
+                    color: 'text-[#94A3B8] border-[#1E293B] bg-[#172335]',
                   },
                 ].map((item) => (
                   <div key={item.label} className={`rounded-lg border p-3 ${item.color}`}>
@@ -252,7 +252,7 @@ export default function AnalyticsPage({ onNavigate }) {
               </div>
             </div>
 
-            <div className="rounded-[10px] border border-[#263449] bg-[#111C30] p-5">
+            <div className="rounded-xl border border-[#1E293B] bg-[#111B2A] p-5">
               <h3 className="text-xs font-semibold uppercase tracking-wider text-[#F1F5F9]">
                 Risk Score Distribution
               </h3>
@@ -265,7 +265,7 @@ export default function AnalyticsPage({ onNavigate }) {
                         {bucket.count} ({bucket.percentage}%)
                       </span>
                     </div>
-                    <div className="h-2 w-full overflow-hidden rounded-full bg-[#172338]">
+                    <div className="h-2 w-full overflow-hidden rounded-full bg-[#172335]">
                       <div
                         className={`h-full rounded-full transition-all duration-200 ${
                           bucket.min_score >= 75
@@ -288,10 +288,10 @@ export default function AnalyticsPage({ onNavigate }) {
           </div>
 
           {/* Daily & Weekly Trends */}
-          <div className="rounded-[10px] border border-[#263449] bg-[#111C30] p-5">
+          <div className="rounded-xl border border-[#1E293B] bg-[#111B2A] p-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="flex items-center gap-2">
-                <TrendingUp className="h-4 w-4 text-[#3B82F6]" />
+                <TrendingUp className="h-4 w-4 text-[#38BDF8]" />
                 <h3 className="text-xs font-semibold uppercase tracking-wider text-[#F1F5F9]">
                   Scan Trends ({trendMode === 'weekly' ? 'Weekly' : 'Daily'})
                 </h3>
@@ -310,13 +310,13 @@ export default function AnalyticsPage({ onNavigate }) {
                   </span>
                 </div>
 
-                <div className="inline-flex rounded-lg border border-[#263449] bg-[#0B1120] p-0.5 text-xs">
+                <div className="inline-flex rounded-lg border border-[#1E293B] bg-[#090D14] p-0.5 text-xs">
                   <button
                     type="button"
                     onClick={() => setTrendMode('daily')}
                     className={`rounded-md px-3 py-1 font-medium transition-colors duration-150 ${
                       trendMode === 'daily'
-                        ? 'bg-[#3B82F6] text-white'
+                        ? 'bg-[#38BDF8] text-white'
                         : 'text-[#94A3B8] hover:text-[#F1F5F9]'
                     }`}
                   >
@@ -327,7 +327,7 @@ export default function AnalyticsPage({ onNavigate }) {
                     onClick={() => setTrendMode('weekly')}
                     className={`rounded-md px-3 py-1 font-medium transition-colors duration-150 ${
                       trendMode === 'weekly'
-                        ? 'bg-[#3B82F6] text-white'
+                        ? 'bg-[#38BDF8] text-white'
                         : 'text-[#94A3B8] hover:text-[#F1F5F9]'
                     }`}
                   >
@@ -353,7 +353,7 @@ export default function AnalyticsPage({ onNavigate }) {
                     >
                       <span className="font-mono text-[10px] text-[#94A3B8]">{point.total}</span>
                       <div
-                        className="flex w-8 flex-col-reverse overflow-hidden rounded-t bg-[#172338]"
+                        className="flex w-8 flex-col-reverse overflow-hidden rounded-t bg-[#172335]"
                         style={{ height: `${totalHeight}px` }}
                       >
                         {point.safe > 0 && (
@@ -387,7 +387,7 @@ export default function AnalyticsPage({ onNavigate }) {
 
           {/* Top Indicators + ML & Threat Intel Telemetry */}
           <div className="grid gap-4 lg:grid-cols-3">
-            <div className="rounded-[10px] border border-[#263449] bg-[#111C30] p-5 lg:col-span-2">
+            <div className="rounded-xl border border-[#1E293B] bg-[#111B2A] p-5 lg:col-span-2">
               <h3 className="text-xs font-semibold uppercase tracking-wider text-[#F1F5F9]">
                 Most Frequently Detected Indicators
               </h3>
@@ -398,19 +398,19 @@ export default function AnalyticsPage({ onNavigate }) {
               ) : (
                 <div className="mt-3 overflow-x-auto">
                   <table className="w-full text-left text-xs">
-                    <thead className="border-b border-[#263449] text-[11px] uppercase text-[#94A3B8]">
+                    <thead className="border-b border-[#1E293B] text-[11px] uppercase text-[#94A3B8]">
                       <tr>
                         <th className="py-2 pr-4">Indicator</th>
                         <th className="py-2 text-right">Detections</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#263449]/70">
+                    <tbody className="divide-y divide-[#1E293B]/70">
                       {analytics.top_indicators.map((item) => (
                         <tr key={item.indicator}>
                           <td className="py-2 pr-4 font-medium text-[#F1F5F9]">
                             {item.indicator}
                           </td>
-                          <td className="py-2 text-right font-mono font-semibold text-[#3B82F6]">
+                          <td className="py-2 text-right font-mono font-semibold text-[#38BDF8]">
                             {item.count}
                           </td>
                         </tr>
@@ -422,9 +422,9 @@ export default function AnalyticsPage({ onNavigate }) {
             </div>
 
             <div className="space-y-4">
-              <div className="rounded-[10px] border border-[#263449] bg-[#111C30] p-4">
+              <div className="rounded-xl border border-[#1E293B] bg-[#111B2A] p-4">
                 <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#F1F5F9]">
-                  <Cpu className="h-4 w-4 text-[#3B82F6]" />
+                  <Cpu className="h-4 w-4 text-[#38BDF8]" />
                   ML Usage Statistics
                 </div>
                 {analytics.ml_stats.recorded_scans === 0 ? (
@@ -463,9 +463,9 @@ export default function AnalyticsPage({ onNavigate }) {
                 )}
               </div>
 
-              <div className="rounded-[10px] border border-[#263449] bg-[#111C30] p-4">
+              <div className="rounded-xl border border-[#1E293B] bg-[#111B2A] p-4">
                 <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-[#F1F5F9]">
-                  <Globe className="h-4 w-4 text-[#3B82F6]" />
+                  <Globe className="h-4 w-4 text-[#38BDF8]" />
                   Threat Intel Matches
                 </div>
                 {analytics.threat_intel_stats.recorded_scans === 0 ? (

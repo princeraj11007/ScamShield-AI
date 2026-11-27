@@ -119,7 +119,7 @@ export default function ReportsPage({ selectedScanId, onSelectScanId, onNavigate
 
       <div className="grid gap-5 lg:grid-cols-12">
         {/* Left Report Selector */}
-        <div className="rounded-[10px] border border-[#263449] bg-[#111C30] p-4 lg:col-span-4">
+        <div className="rounded-xl border border-[#1E293B] bg-[#111B2A] p-4 lg:col-span-4">
           <div className="relative">
             <Search className="pointer-events-none absolute top-2.5 left-3 h-3.5 w-3.5 text-[#94A3B8]" />
             <input
@@ -128,7 +128,7 @@ export default function ReportsPage({ selectedScanId, onSelectScanId, onNavigate
               onChange={(e) => setSearchId(e.target.value)}
               placeholder="Filter by Scan ID or URL..."
               aria-label="Filter reports"
-              className="w-full rounded-lg border border-[#263449] bg-[#0B1120] py-1.5 pr-3 pl-8 text-xs text-[#F1F5F9] placeholder-[#64748B] focus:border-[#3B82F6] focus:outline-none"
+              className="w-full rounded-lg border border-[#1E293B] bg-[#090D14] py-1.5 pr-3 pl-8 text-xs text-[#F1F5F9] placeholder-[#64748B] focus:border-[#38BDF8] focus:outline-none"
             />
           </div>
 
@@ -149,8 +149,8 @@ export default function ReportsPage({ selectedScanId, onSelectScanId, onNavigate
                     onClick={() => onSelectScanId?.(item.id)}
                     className={`w-full rounded-lg border p-3 text-left text-xs transition-colors duration-150 ${
                       isSelected
-                        ? 'border-[#3B82F6] bg-[#172338]'
-                        : 'border-[#263449] bg-[#0B1120] hover:border-[#3B82F6]/40'
+                        ? 'border-[#38BDF8] bg-[#172335]'
+                        : 'border-[#1E293B] bg-[#090D14] hover:border-[#38BDF8]/40'
                     }`}
                   >
                     <div className="flex items-center justify-between gap-2">
@@ -176,7 +176,7 @@ export default function ReportsPage({ selectedScanId, onSelectScanId, onNavigate
           ) : reportError ? (
             <div
               role="alert"
-              className="flex items-center gap-2.5 rounded-[10px] border border-[#EF4444]/40 bg-[#1F1218] p-4 text-xs text-[#FCA5A5]"
+              className="flex items-center gap-2.5 rounded-xl border border-[#EF4444]/40 bg-[#1F1218] p-4 text-xs text-[#FCA5A5]"
             >
               <AlertTriangle className="h-4 w-4 shrink-0 text-[#EF4444]" />
               <span>{reportError}</span>
@@ -190,19 +190,19 @@ export default function ReportsPage({ selectedScanId, onSelectScanId, onNavigate
                 <button
                   type="button"
                   onClick={() => onNavigate('overview')}
-                  className="rounded-lg bg-[#3B82F6] px-4 py-2 text-xs font-semibold text-white hover:bg-[#2563EB]"
+                  className="rounded-lg bg-[#38BDF8] px-4 py-2 text-xs font-semibold text-white hover:bg-[#0EA5E9]"
                 >
                   Run a Scan
                 </button>
               }
             />
           ) : (
-            <article className="space-y-5 rounded-[10px] border border-[#263449] bg-[#111C30] p-6">
-              <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#263449] pb-4">
+            <article className="space-y-5 rounded-xl border border-[#1E293B] bg-[#111B2A] p-6">
+              <div className="flex flex-wrap items-start justify-between gap-4 border-b border-[#1E293B] pb-4">
                 <div>
                   <div className="flex items-center gap-2">
-                    <ShieldCheck className="h-4 w-4 text-[#3B82F6]" />
-                    <span className="text-xs font-bold uppercase tracking-wider text-[#93C5FD]">
+                    <ShieldCheck className="h-4 w-4 text-[#38BDF8]" />
+                    <span className="text-xs font-bold uppercase tracking-wider text-[#7DD3FC]">
                       ScamShield AI Security Report
                     </span>
                   </div>
@@ -220,7 +220,7 @@ export default function ReportsPage({ selectedScanId, onSelectScanId, onNavigate
                     type="button"
                     disabled={exportingFormat === 'pdf'}
                     onClick={() => handleExport('pdf')}
-                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#3B82F6] px-3.5 py-2 text-xs font-semibold text-white transition-colors duration-150 hover:bg-[#2563EB] disabled:opacity-60"
+                    className="inline-flex items-center gap-1.5 rounded-lg bg-[#38BDF8] px-3.5 py-2 text-xs font-semibold text-white transition-colors duration-150 hover:bg-[#0EA5E9] disabled:opacity-60"
                   >
                     <Download className="h-3.5 w-3.5" />
                     {exportingFormat === 'pdf' ? 'Exporting...' : 'Export PDF'}
@@ -229,7 +229,7 @@ export default function ReportsPage({ selectedScanId, onSelectScanId, onNavigate
                     type="button"
                     disabled={exportingFormat === 'json'}
                     onClick={() => handleExport('json')}
-                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#263449] bg-[#172338] px-3.5 py-2 text-xs font-semibold text-[#F1F5F9] transition-colors duration-150 hover:border-[#3B82F6]/50 disabled:opacity-60"
+                    className="inline-flex items-center gap-1.5 rounded-lg border border-[#1E293B] bg-[#172335] px-3.5 py-2 text-xs font-semibold text-[#F1F5F9] transition-colors duration-150 hover:border-[#38BDF8]/50 disabled:opacity-60"
                   >
                     <Download className="h-3.5 w-3.5" />
                     {exportingFormat === 'json' ? 'Exporting...' : 'Export JSON'}
@@ -237,7 +237,7 @@ export default function ReportsPage({ selectedScanId, onSelectScanId, onNavigate
                 </div>
               </div>
 
-              <div className="grid gap-4 rounded-lg border border-[#263449] bg-[#0B1120] p-4 sm:grid-cols-3 sm:items-center">
+              <div className="grid gap-4 rounded-lg border border-[#1E293B] bg-[#090D14] p-4 sm:grid-cols-3 sm:items-center">
                 <RiskScoreDisplay score={report.risk_score} level={report.risk_level} />
                 <div className="space-y-1.5 sm:col-span-2">
                   <StatusBadge label={report.risk_level} size="md" />
@@ -250,7 +250,7 @@ export default function ReportsPage({ selectedScanId, onSelectScanId, onNavigate
                 </div>
               </div>
 
-              <div className="rounded-lg border border-[#263449] bg-[#0B1120] p-3.5">
+              <div className="rounded-lg border border-[#1E293B] bg-[#090D14] p-3.5">
                 <p className="text-[11px] font-semibold uppercase tracking-wider text-[#94A3B8]">
                   Inspected Target / Privacy-Sanitized Excerpt
                 </p>
@@ -260,9 +260,9 @@ export default function ReportsPage({ selectedScanId, onSelectScanId, onNavigate
               </div>
 
               <div className="grid gap-4 md:grid-cols-2">
-                <div className="rounded-lg border border-[#263449] bg-[#0B1120] p-4 text-xs">
+                <div className="rounded-lg border border-[#1E293B] bg-[#090D14] p-4 text-xs">
                   <div className="flex items-center gap-2 font-semibold uppercase tracking-wider text-[#F1F5F9]">
-                    <Cpu className="h-4 w-4 text-[#3B82F6]" />
+                    <Cpu className="h-4 w-4 text-[#38BDF8]" />
                     ML Prediction
                   </div>
                   {report.ml_analysis.available ? (
@@ -289,9 +289,9 @@ export default function ReportsPage({ selectedScanId, onSelectScanId, onNavigate
                   )}
                 </div>
 
-                <div className="rounded-lg border border-[#263449] bg-[#0B1120] p-4 text-xs">
+                <div className="rounded-lg border border-[#1E293B] bg-[#090D14] p-4 text-xs">
                   <div className="flex items-center gap-2 font-semibold uppercase tracking-wider text-[#F1F5F9]">
-                    <Globe className="h-4 w-4 text-[#3B82F6]" />
+                    <Globe className="h-4 w-4 text-[#38BDF8]" />
                     Threat Intelligence
                   </div>
                   <div className="mt-2 space-y-1 text-[#94A3B8]">
@@ -309,7 +309,7 @@ export default function ReportsPage({ selectedScanId, onSelectScanId, onNavigate
                 </div>
               </div>
 
-              <div className="rounded-lg border border-[#263449] bg-[#0B1120] p-4">
+              <div className="rounded-lg border border-[#1E293B] bg-[#090D14] p-4">
                 <h4 className="text-xs font-semibold uppercase tracking-wider text-[#F1F5F9]">
                   Detected Indicators &amp; Rule Analysis (Rule Score:{' '}
                   {report.rule_analysis.rule_score}/100)
@@ -324,7 +324,7 @@ export default function ReportsPage({ selectedScanId, onSelectScanId, onNavigate
                     {report.detected_indicators.map((ind, idx) => (
                       <li
                         key={`${ind}-${idx}`}
-                        className="rounded-md border border-[#263449] bg-[#111C30] p-3 text-xs"
+                        className="rounded-md border border-[#1E293B] bg-[#111B2A] p-3 text-xs"
                       >
                         <p className="font-semibold text-[#F1F5F9]">{ind}</p>
                         {report.explanations[idx] && (
@@ -339,7 +339,7 @@ export default function ReportsPage({ selectedScanId, onSelectScanId, onNavigate
               </div>
 
               {report.recommendations.length > 0 && (
-                <div className="rounded-lg border border-[#263449] bg-[#0B1120] p-4">
+                <div className="rounded-lg border border-[#1E293B] bg-[#090D14] p-4">
                   <h4 className="text-xs font-semibold uppercase tracking-wider text-[#F1F5F9]">
                     Recommended Next Steps
                   </h4>
@@ -351,7 +351,7 @@ export default function ReportsPage({ selectedScanId, onSelectScanId, onNavigate
                 </div>
               )}
 
-              <p className="border-t border-[#263449] pt-3 text-[11px] text-[#94A3B8]">
+              <p className="border-t border-[#1E293B] pt-3 text-[11px] text-[#94A3B8]">
                 {report.disclaimer} {report.privacy_notice}
               </p>
             </article>

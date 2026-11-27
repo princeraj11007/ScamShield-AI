@@ -1,0 +1,33 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "ScamShield: setup and start backend",
+      "type": "shell",
+      "command": "powershell",
+      "args": [
+        "-NoProfile",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-Command",
+        "Set-Location '${workspaceFolder}\\backend'; if (-not (Test-Path '.venv')) { python -m venv .venv }; if (-not (Test-Path '.env') -and (Test-Path '.env.example')) { Copy-Item '.env.example' .env }; & '.\\.venv\\Scripts\\python.exe' -m pip install --upgrade pip; & '.\\.venv\\Scripts\\python.exe' -m pip install -r requirements.txt; & '.\\.venv\\Scripts\\uvicorn.exe' app.main:app --host 127.0.0.1 --port 8000"
+      ],
+      "isBackground": true,
+      "problemMatcher": []
+    },
+    {
+      "label": "ScamShield: setup and start frontend",
+      "type": "shell",
+      "command": "powershell",
+      "args": [
+        "-NoProfile",
+        "-ExecutionPolicy",
+        "Bypass",
+        "-Command",
+        "Set-Location '${workspaceFolder}\\frontend'; if (-not (Test-Path 'node_modules')) { npm.cmd install }; if (-not (Test-Path '.env') -and (Test-Path '.env.example')) { Copy-Item '.env.example' .env }; npm.cmd run dev -- --host 127.0.0.1 --port 5173"
+      ],
+      "isBackground": true,
+      "problemMatcher": []
+    }
+  ]
+}

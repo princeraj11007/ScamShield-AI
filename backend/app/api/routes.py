@@ -840,6 +840,7 @@ def generate_ai_explanation_audio(payload: GeminiAudioRequest) -> Response:
             explanation_id=payload.explanation_id,
             language=payload.language,
             voice_name=payload.voice_name,
+            api_key=payload.api_key,
         )
     except ExplanationNotFoundError as exc:
         raise HTTPException(

@@ -6,17 +6,21 @@ import csv
 import json
 import sys
 import time
+import warnings
 from datetime import datetime, timezone
 from pathlib import Path
 
 import joblib
+import numpy as np
 import psutil
 from sklearn.calibration import CalibratedClassifierCV
 from sklearn.ensemble import RandomForestClassifier
+from sklearn.exceptions import ConvergenceWarning
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import (
     accuracy_score,
+    average_precision_score,
     classification_report,
     confusion_matrix,
     f1_score,
@@ -40,8 +44,115 @@ from app.ml.features import (  # noqa: E402
 DATA_DIR = BACKEND_DIR / "data" / "processed" / "messages"
 ARTIFACTS_DIR = BACKEND_DIR / "app" / "ml" / "artifacts"
 RANDOM_SEED = 42
-MODEL_VERSION = "message-ml-v4.0.0"
+MODEL_VERSION = "message-ml-v4.1.0"
 LABELS = ["Legitimate", "Phishing", "Spam"]
+
+
+def compute_multiclass_metrics(
+    y_true: list[str],
+    y_pred: list[str],
+    probs: np.ndarray,
+    model_classes: list[str],
+    labels_order: list[str] = LABELS,
+) -> dict:
+    """Compute multiclass metrics including OVR PR-AUC and documented multiclass Brier score.
+
+    Multiclass Brier score definition (Brier, 1950):
+        mean_i sum_k (p_{i,k} - y_{i,k})^2
+    where y_{i,k} in {0, 1} is the one-hot ground-truth indicator for class k.
+    Bounded in [0.0, 2.0]; lower is better.
+    """
+    probs_arr = np.asarray(probs, dtype=np.float64)
+    if probs_arr.ndim != 2 or probs_arr.shape[0] != len(y_true) or probs_arr.shape[1] != len(model_classes):
+        raise ValueError(
+            f"Probability matrix shape {probs_arr.shape} does not match "
+            f"({len(y_true)}, {len(model_classes)})."
+        )
+
+    # Align probability columns to labels_order
+    col_indices = []
+    for lbl in labels_order:
+        if lbl in model_classes:
+            col_indices.append(model_classes.index(lbl))
+        else:
+            col_indices.append(-1)
+
+    aligned_probs = np.zeros((len(y_true), len(labels_order)), dtype=np.float64)
+    for out_idx, src_idx in enumerate(col_indices):
+        if src_idx >= 0:
+            aligned_probs[:, out_idx] = probs_arr[:, src_idx]
+
+    # One-hot ground truth aligned to labels_order
+    label_to_idx = {lbl: idx for idx, lbl in enumerate(labels_order)}
+    y_onehot = np.zeros((len(y_true), len(labels_order)), dtype=np.float64)
+    for row_idx, lbl in enumerate(y_true):
+        if lbl in label_to_idx:
+            y_onehot[row_idx, label_to_idx[lbl]] = 1.0
+
+    # Multiclass Brier score = mean over samples of sum_k (p_ik - y_ik)^2
+    brier_multiclass = round(float(np.mean(np.sum((aligned_probs - y_onehot) ** 2, axis=1))), 4)
+
+    # One-vs-rest PR-AUC (per-class, macro, and support-weighted)
+    per_class_pr_auc: dict[str, float | None] = {}
+    valid_ap: list[float] = []
+    valid_weights: list[int] = []
+    for idx, lbl in enumerate(labels_order):
+        y_bin = y_onehot[:, idx]
+        pos_count = int(y_bin.sum())
+        if pos_count == 0 or pos_count == len(y_true):
+            per_class_pr_auc[lbl] = None
+        else:
+            ap = float(average_precision_score(y_bin, aligned_probs[:, idx]))
+            per_class_pr_auc[lbl] = round(ap, 4)
+            valid_ap.append(ap)
+            valid_weights.append(pos_count)
+
+    pr_auc_macro = round(float(np.mean(valid_ap)), 4) if valid_ap else None
+    pr_auc_weighted = (
+        round(float(np.average(valid_ap, weights=valid_weights)), 4) if valid_ap else None
+    )
+
+    cm = confusion_matrix(y_true, y_pred, labels=labels_order)
+    try:
+        roc_ovr = round(
+            float(roc_auc_score(y_true, aligned_probs, multi_class="ovr", average="weighted", labels=labels_order)),
+            4,
+        )
+    except ValueError:
+        roc_ovr = None
+
+    return {
+        "support": len(y_true),
+        "accuracy": round(float(accuracy_score(y_true, y_pred)), 4),
+        "macro_precision": round(float(precision_score(y_true, y_pred, average="macro", zero_division=0)), 4),
+        "macro_recall": round(float(recall_score(y_true, y_pred, average="macro", zero_division=0)), 4),
+        "macro_f1": round(float(f1_score(y_true, y_pred, average="macro", zero_division=0)), 4),
+        "weighted_f1": round(float(f1_score(y_true, y_pred, average="weighted", zero_division=0)), 4),
+        "log_loss": round(float(log_loss(y_true, aligned_probs, labels=labels_order)), 4),
+        "brier_score_multiclass": brier_multiclass,
+        "pr_auc_ovr_macro": pr_auc_macro,
+        "pr_auc_ovr_weighted": pr_auc_weighted,
+        "per_class_pr_auc": per_class_pr_auc,
+        "roc_auc_ovr_weighted": roc_ovr,
+        "confusion_matrix": {"labels": labels_order, "matrix": cm.tolist()},
+        "classification_report": classification_report(y_true, y_pred, output_dict=True, zero_division=0),
+    }
+
+
+def _evaluate_multiclass(model: Pipeline, X: list[str], y: list[str]) -> dict:
+    t0 = time.perf_counter()
+    preds = [str(p) for p in model.predict(X)]
+    probs = model.predict_proba(X)
+    elapsed_ms = (time.perf_counter() - t0) * 1000.0
+    metrics = compute_multiclass_metrics(
+        y_true=y,
+        y_pred=preds,
+        probs=probs,
+        model_classes=[str(c) for c in model.classes_],
+        labels_order=LABELS,
+    )
+    metrics["inference_latency_ms_per_sample"] = round(elapsed_ms / max(1, len(X)), 4)
+    return metrics
 
 
 def _load_split(filename: str) -> tuple[list[str], list[str], list[str]]:
@@ -85,32 +196,6 @@ def _build_features() -> FeatureUnion:
     )
 
 
-def _evaluate_multiclass(model: Pipeline, X: list[str], y: list[str]) -> dict:
-    t0 = time.perf_counter()
-    preds = model.predict(X)
-    probs = model.predict_proba(X)
-    elapsed_ms = (time.perf_counter() - t0) * 1000.0
-    cm = confusion_matrix(y, preds, labels=LABELS)
-    try:
-        roc_ovr = round(float(roc_auc_score(y, probs, multi_class="ovr", average="weighted")), 4)
-    except ValueError:
-        roc_ovr = None
-
-    return {
-        "support": len(y),
-        "accuracy": round(float(accuracy_score(y, preds)), 4),
-        "macro_precision": round(float(precision_score(y, preds, average="macro", zero_division=0)), 4),
-        "macro_recall": round(float(recall_score(y, preds, average="macro", zero_division=0)), 4),
-        "macro_f1": round(float(f1_score(y, preds, average="macro", zero_division=0)), 4),
-        "weighted_f1": round(float(f1_score(y, preds, average="weighted", zero_division=0)), 4),
-        "log_loss": round(float(log_loss(y, probs, labels=LABELS)), 4),
-        "roc_auc_ovr_weighted": roc_ovr,
-        "inference_latency_ms_per_sample": round(elapsed_ms / max(1, len(X)), 4),
-        "confusion_matrix": {"labels": LABELS, "matrix": cm.tolist()},
-        "classification_report": classification_report(y, preds, output_dict=True, zero_division=0),
-    }
-
-
 def main() -> None:
     proc = psutil.Process()
     proc.cpu_percent(interval=None)
@@ -148,6 +233,8 @@ def main() -> None:
                     CalibratedClassifierCV(
                         LinearSVC(
                             C=0.5,
+                            max_iter=10000,
+                            tol=1e-4,
                             class_weight="balanced",
                             random_state=RANDOM_SEED,
                         ),
@@ -182,10 +269,15 @@ def main() -> None:
     fitted: dict[str, Pipeline] = {}
     for name, pipe in candidates.items():
         t0 = time.perf_counter()
-        pipe.fit(X_train, y_train)
+        with warnings.catch_warnings(record=True) as caught:
+            warnings.simplefilter("always", ConvergenceWarning)
+            pipe.fit(X_train, y_train)
+        conv_warnings = [w for w in caught if issubclass(w.category, ConvergenceWarning)]
         dur = round(time.perf_counter() - t0, 2)
         metrics = _evaluate_multiclass(pipe, X_val, y_val)
         metrics["training_duration_seconds"] = dur
+        metrics["convergence_warnings"] = len(conv_warnings)
+        metrics["converged_cleanly"] = len(conv_warnings) == 0
         val_results[name] = metrics
         fitted[name] = pipe
 

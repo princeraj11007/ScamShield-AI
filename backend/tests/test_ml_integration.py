@@ -48,7 +48,7 @@ def test_ml_predict_message_endpoint_classes() -> None:
     ).json()
     assert legit["available"] is True
     assert legit["prediction"] == "Legitimate"
-    assert legit["model_version"] == "message-ml-v4.0.0"
+    assert legit["model_version"] == "message-ml-v4.1.0"
 
     phish = client.post(
         "/api/ml/predict/message",

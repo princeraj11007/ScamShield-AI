@@ -134,22 +134,34 @@ def main() -> None:
     real_test = _load("test.csv")
     eval_rows = _load("eval_transactional_calibration.csv")
 
-    forbidden_keys = {_norm_key(t) for t, _, _ in real_test + eval_rows}
-    forbidden_groups = {_template_group(t) for t, _, _ in real_test + eval_rows}
+    forbidden_test_eval_keys = {_norm_key(t) for t, _, _ in real_test + eval_rows}
+    forbidden_test_eval_groups = {_template_group(t) for t, _, _ in real_test + eval_rows}
+    existing_train_val_keys = {_norm_key(t) for t, _, _ in real_train + real_val}
+    existing_train_val_groups = {_template_group(t) for t, _, _ in real_train + real_val}
 
     supp = _build_supplementary_transactional_corpus()
     filtered_supp: list[tuple[str, str, str]] = []
     seen_supp: set[str] = set()
-    excluded_leakage = 0
+    excluded_vs_test_eval = 0
+    excluded_vs_train_val = 0
+    excluded_internal_dup = 0
 
     for text, label, source in supp:
         nk = _norm_key(text)
         tg = _template_group(text)
-        if nk in forbidden_keys or tg in forbidden_groups or nk in seen_supp:
-            excluded_leakage += 1
+        if nk in forbidden_test_eval_keys or tg in forbidden_test_eval_groups:
+            excluded_vs_test_eval += 1
+            continue
+        if nk in existing_train_val_keys or tg in existing_train_val_groups:
+            excluded_vs_train_val += 1
+            continue
+        if nk in seen_supp:
+            excluded_internal_dup += 1
             continue
         seen_supp.add(nk)
         filtered_supp.append((text, label, source))
+
+    excluded_leakage = excluded_vs_test_eval + excluded_vs_train_val + excluded_internal_dup
 
     # Group-aware split of supplementary rows (85% train_v4, 15% val_v4) so no template crosses splits
     groups = [_template_group(t) for t, _, _ in filtered_supp]
@@ -173,6 +185,11 @@ def main() -> None:
         "eval_transactional_untouched_rows": len(eval_rows),
         "supplementary_added_total": len(filtered_supp),
         "supplementary_excluded_leakage_or_dup": excluded_leakage,
+        "supplementary_excluded_breakdown": {
+            "vs_test_or_eval": excluded_vs_test_eval,
+            "vs_real_train_or_val": excluded_vs_train_val,
+            "internal_duplicates": excluded_internal_dup,
+        },
         "train_v4_rows": len(train_v4),
         "val_v4_rows": len(val_v4),
         "train_v4_class_dist": dict(Counter(l for _, l, _ in train_v4)),

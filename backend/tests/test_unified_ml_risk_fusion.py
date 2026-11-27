@@ -87,7 +87,7 @@ def test_real_trained_models_end_to_end_url_message_and_no_url() -> None:
     ).json()
     assert no_url_phish["status"] == "completed"
     assert no_url_phish["ml_analysis"]["available"] is True
-    assert no_url_phish["ml_analysis"]["model_version"] == "message-ml-v4.0.0"
+    assert no_url_phish["ml_analysis"]["model_version"] == "message-ml-v4.1.0"
     assert no_url_phish["overall_risk_score"] >= 50
     assert no_url_phish["overall_risk_level"] == "Dangerous"
 
@@ -170,6 +170,6 @@ def test_v4_transactional_safe_url_not_flagged_as_phishing() -> None:
         "Your monthly bank statement is ready. Sign in via our portal https://example.com/statements",
     ):
         res = client.post("/api/scan/message", json={"message": msg}).json()
-        assert res["ml_analysis"]["model_version"] == "message-ml-v4.0.0"
+        assert res["ml_analysis"]["model_version"] == "message-ml-v4.1.0"
         assert res["ml_analysis"]["prediction"] == "Legitimate"
         assert res["overall_risk_score"] == 0

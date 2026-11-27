@@ -5,6 +5,11 @@
   "eval_transactional_untouched_rows": 42,
   "supplementary_added_total": 252,
   "supplementary_excluded_leakage_or_dup": 18,
+  "supplementary_excluded_breakdown": {
+    "vs_test_or_eval": 0,
+    "vs_real_train_or_val": 0,
+    "internal_duplicates": 18
+  },
   "train_v4_rows": 7494,
   "val_v4_rows": 951,
   "train_v4_class_dist": {

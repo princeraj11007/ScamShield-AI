@@ -11,6 +11,8 @@ from urllib.parse import parse_qs, urlsplit
 
 import numpy as np
 
+from app.services.url_extractor import extract_urls_from_text
+
 _PERCENT_ENCODING_RE = re.compile(r"%[0-9a-fA-F]{2}")
 _SPECIAL_CHARS_RE = re.compile(r"[^a-zA-Z0-9]")
 _URL_IN_MSG_RE = re.compile(r"(?:https?://|www\.)[^\s<>\"'{}\\|^`\[\]]+", re.IGNORECASE)
@@ -91,20 +93,25 @@ def extract_url_lexical_matrix(urls) -> np.ndarray:
 
 
 def preprocess_message_text(raw_text: str) -> str:
-    """Normalize message text for TF-IDF while preserving safe scheme hints without leaking raw URLs."""
-    text = (raw_text or "").strip().lower()
+    """Normalize message text for TF-IDF while preserving scheme hints for all URLs (including bare domains)."""
+    text = (raw_text or "").strip()
+    extracted = extract_urls_from_text(text, source="message").detected_urls
 
-    def _replace_url(match: re.Match[str]) -> str:
-        token = match.group(0).lower()
-        if token.startswith("https://"):
-            return " __url_https__ "
-        if token.startswith("http://"):
-            return " __url_http__ "
-        return " __url_other__ "
+    # Replace longest URLs first so shorter bare domains inside longer URLs are not partially replaced
+    working = text
+    for url in sorted(extracted, key=len, reverse=True):
+        lower_u = url.lower()
+        if lower_u.startswith("https://"):
+            token = " __url_https__ "
+        elif lower_u.startswith("http://"):
+            token = " __url_http__ "
+        else:
+            token = " __url_other__ "
+        working = re.sub(re.escape(url), token, working)
 
-    text = _URL_IN_MSG_RE.sub(_replace_url, text)
-    text = re.sub(r"\s+", " ", text).strip()
-    return text
+    working = working.lower()
+    working = re.sub(r"\s+", " ", working).strip()
+    return working
 
 
 _MSG_CREDENTIAL_RE = re.compile(
